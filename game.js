@@ -86,9 +86,14 @@
     layoutWorld();
   }
 
+  function getActiveTypes() {
+    return state.level === 1 ? PACKAGE_TYPES.slice(0, 2) : PACKAGE_TYPES;
+  }
+
   function layoutWorld() {
     const w = state.width;
     const h = state.height;
+    const activeTypes = getActiveTypes();
 
     // Conveyor belt across the upper-middle area
     state.belt.x = 24;
@@ -96,9 +101,9 @@
     state.belt.h = Math.min(82, Math.max(60, h * 0.14));
     state.belt.y = Math.max(82, h * 0.24);
 
-    // 6 Delivery Route Bays along the bottom half
-    const cols = w < 640 ? 2 : 3;
-    const rows = Math.ceil(PACKAGE_TYPES.length / cols);
+    // Delivery Route Bays along the bottom half (2 in Level 1 tutorial, 6 in Level 2+)
+    const cols = activeTypes.length <= 2 ? 2 : w < 640 ? 2 : 3;
+    const rows = Math.ceil(activeTypes.length / cols);
     const gap = 14;
     const marginX = 24;
     const topY = state.belt.y + state.belt.h + 36;
@@ -114,7 +119,7 @@
       state.player.x = Math.max(24, Math.min(w - 24, state.player.x));
       state.player.y = Math.max(24, Math.min(h - 24, state.player.y));
     }
-    state.routes = PACKAGE_TYPES.map((type, idx) => {
+    state.routes = activeTypes.map((type, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       return {
@@ -135,7 +140,8 @@
   }
 
   function spawnPackage() {
-    const type = PACKAGE_TYPES[Math.floor(Math.random() * PACKAGE_TYPES.length)];
+    const activeTypes = getActiveTypes();
+    const type = activeTypes[Math.floor(Math.random() * activeTypes.length)];
     const size = Math.min(54, Math.max(44, state.belt.h * 0.68));
     state.packages.push({
       id: Math.random().toString(36).slice(2),
@@ -184,7 +190,12 @@
         addPopup(route.x + route.w / 2, route.y + 48, "Vehicle Departing! +150", "#4ade80");
       }
 
-      state.level = 1 + Math.floor(state.sorted / 10);
+      const prevLevel = state.level;
+      state.level = state.sorted < 6 ? 1 : 2 + Math.floor((state.sorted - 6) / 10);
+      if (prevLevel === 1 && state.level === 2) {
+        layoutWorld();
+        addPopup(state.width / 2, state.belt.y - 16, "Level 2! All 6 Routes Unlocked!", "#fbbf24");
+      }
     } else {
       route.flash = -0.45;
       route.shake = 0.35;
@@ -201,6 +212,7 @@
     state.safety = 100;
     state.timeLeft = 90;
     state.level = 1;
+    layoutWorld();
     state.packages = [];
     state.popups = [];
     state.effects = [];
@@ -615,6 +627,21 @@
   function draw() {
     ctx.clearRect(0, 0, state.width, state.height);
     drawWarehouseEnvironment();
+
+    // Level 1 Tutorial Banner
+    if (state.running && state.level === 1) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(state.width / 2 - 220, state.belt.y - 34, 440, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TUTORIAL (Level 1): Match STD → Metro & FRG → Glassworks! Drag, click, or press 1–2", state.width / 2, state.belt.y - 21);
+      ctx.restore();
+    }
 
     // Conveyor Belt
     const { x: bx, y: by, w: bw, h: bh } = state.belt;
