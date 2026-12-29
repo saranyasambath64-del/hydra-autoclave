@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delivery Hub — 2D Logistics Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" aria-label="Delivery Hub 2D Game Canvas"></canvas>
+
+    <header id="hud" aria-live="polite">
+      <div class="hud-pill">
+        <span class="hud-label">Score</span>
+        <span id="scoreValue" class="hud-value">0</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Delivered</span>
+        <span id="deliveredValue" class="hud-value">0</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Time</span>
+        <span id="timeValue" class="hud-value">60s</span>
+      </div>
+    </header>
+
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <h1 id="overlayTitle">Delivery Hub</h1>
+        <p id="overlaySubtitle">
+          Pick up packages at the central <strong>Hub</strong> and deliver them to matching <strong>Drop Zones</strong> before time runs out!
+        </p>
+        <p class="controls-hint">
+          Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (or click/touch to steer)
+        </p>
+        <button id="startButton" type="button">Start Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
