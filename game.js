@@ -55,6 +55,7 @@
     routes: [],
     popups: [],
     effects: [],
+    obstacles: [],
     draggedPkg: null,
     selectedPkg: null,
     pointerPos: { x: 0, y: 0 },
@@ -70,6 +71,7 @@
       walkPhase: 0,
       moving: false,
       carrying: null,
+      invuln: 0,
     },
   };
 
@@ -220,6 +222,10 @@
     state.packages = [];
     state.popups = [];
     state.effects = [];
+    state.obstacles = [
+      { x: state.width * 0.25, y: state.belt.y + state.belt.h + 18, w: 38, h: 22, vx: 110 },
+      { x: state.width * 0.75, y: state.belt.y + state.belt.h + 18, w: 38, h: 22, vx: -135 },
+    ];
     state.draggedPkg = null;
     state.selectedPkg = null;
     state.spawnTimer = 0;
@@ -295,6 +301,34 @@
     }
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
     timeEl.classList.toggle("safety-crit", state.timeLeft <= 15);
+
+    // Update moving warehouse forklifts
+    if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
+    const activeObsCount = state.level === 1 ? 1 : state.obstacles.length;
+    for (let i = 0; i < activeObsCount; i++) {
+      const ob = state.obstacles[i];
+      ob.y = state.belt.y + state.belt.h + 18;
+      ob.x += ob.vx * dt;
+      if (ob.x < 24) {
+        ob.x = 24;
+        ob.vx = Math.abs(ob.vx);
+      } else if (ob.x + ob.w > state.width - 24) {
+        ob.x = state.width - 24 - ob.w;
+        ob.vx = -Math.abs(ob.vx);
+      }
+
+      // Check collision with player
+      if (
+        state.player.invuln <= 0 &&
+        state.player.x + 12 > ob.x &&
+        state.player.x - 12 < ob.x + ob.w &&
+        state.player.y + 14 > ob.y &&
+        state.player.y - 14 < ob.y + ob.h
+      ) {
+        state.player.invuln = 1.2;
+        applySafetyHit(10, state.player.x, state.player.y - 20, "Forklift Hit!");
+      }
+    }
 
     // Smooth player character movement
     let ix = 0;
@@ -804,6 +838,25 @@
     }
 
     drawPlayer();
+
+    // Moving Forklift Obstacles
+    const activeObsCount = state.level === 1 ? 1 : state.obstacles.length;
+    for (let i = 0; i < activeObsCount; i++) {
+      const ob = state.obstacles[i];
+      ctx.save();
+      ctx.fillStyle = "#eab308";
+      ctx.beginPath();
+      ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 5);
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Hazard stripe
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 5);
+      ctx.restore();
+    }
   }
 
   function loop(now) {
