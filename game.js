@@ -4,27 +4,22 @@
 
   const hud = document.getElementById("hud");
   const touchControls = document.getElementById("touchControls");
-  const nextPkgBtn = document.getElementById("nextPkgBtn");
-  const scoreEl = document.getElementById("scoreValue");
-  const sortedEl = document.getElementById("sortedValue");
-  const safetyEl = document.getElementById("safetyValue");
-  const timeEl = document.getElementById("timeValue");
   const levelEl = document.getElementById("levelValue");
+  const scoreEl = document.getElementById("scoreValue");
+  const deliveredEl = document.getElementById("deliveredValue");
+  const timeEl = document.getElementById("timeValue");
+  const speedEl = document.getElementById("speedValue");
 
   const homeMenu = document.getElementById("homeMenu");
   const howToPlayModal = document.getElementById("howToPlayModal");
   const settingsModal = document.getElementById("settingsModal");
-  const statusModal = document.getElementById("statusModal");
-  const statusTitle = document.getElementById("statusTitle");
-  const statusSubtitle = document.getElementById("statusSubtitle");
-  const winModal = document.getElementById("winModal");
-  const winSubtitle = document.getElementById("winSubtitle");
-  const winRestartBtn = document.getElementById("winRestartBtn");
-  const winMenuBtn = document.getElementById("winMenuBtn");
+  const levelCompleteModal = document.getElementById("levelCompleteModal");
+  const levelCompleteSubtitle = document.getElementById("levelCompleteSubtitle");
   const gameOverModal = document.getElementById("gameOverModal");
   const gameOverSubtitle = document.getElementById("gameOverSubtitle");
-  const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
-  const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
+  const victoryModal = document.getElementById("victoryModal");
+  const victorySubtitle = document.getElementById("victorySubtitle");
+  const exitModal = document.getElementById("exitModal");
 
   const playButton = document.getElementById("playButton");
   const howToPlayButton = document.getElementById("howToPlayButton");
@@ -32,18 +27,22 @@
   const exitButton = document.getElementById("exitButton");
   const closeHowToPlay = document.getElementById("closeHowToPlay");
   const closeSettings = document.getElementById("closeSettings");
-  const statusPrimaryBtn = document.getElementById("statusPrimaryBtn");
-  const statusMenuBtn = document.getElementById("statusMenuBtn");
-  const difficultySelect = document.getElementById("difficultySelect");
-  const popupsToggle = document.getElementById("popupsToggle");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const levelMenuBtn = document.getElementById("levelMenuBtn");
+  const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
+  const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
+  const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+  const victoryMenuBtn = document.getElementById("victoryMenuBtn");
+  const exitMenuBtn = document.getElementById("exitMenuBtn");
+  const soundToggle = document.getElementById("soundToggle");
+  const particlesToggle = document.getElementById("particlesToggle");
 
-  const PACKAGE_TYPES = [
-    { id: "STD", name: "City Express", dest: "Metro", color: "#38bdf8", routeIndex: 0, maxAge: 18, penalty: 15 },
-    { id: "FRG", name: "Fragile Care", dest: "Glassworks", color: "#f59e0b", routeIndex: 1, maxAge: 16, penalty: 25 },
-    { id: "CLD", name: "Cold Chain", dest: "BioLab", color: "#22d3ee", routeIndex: 2, maxAge: 11, penalty: 20 },
-    { id: "HAZ", name: "Hazmat Bay", dest: "ChemPort", color: "#fb7185", routeIndex: 3, maxAge: 15, penalty: 30 },
-    { id: "SEA", name: "Sea Freight", dest: "Harbor", color: "#4ade80", routeIndex: 4, maxAge: 17, penalty: 18 },
-    { id: "AIR", name: "Air Priority", dest: "Airport", color: "#c084fc", routeIndex: 5, maxAge: 13, penalty: 22 },
+  const LEVELS = [
+    { level: 1, time: 40, deliveries: 1, trafficCount: 2, trafficSpeed: 150, routeLength: 1600 },
+    { level: 2, time: 45, deliveries: 2, trafficCount: 3, trafficSpeed: 185, routeLength: 2000 },
+    { level: 3, time: 50, deliveries: 2, trafficCount: 4, trafficSpeed: 220, routeLength: 2300 },
+    { level: 4, time: 55, deliveries: 3, trafficCount: 5, trafficSpeed: 255, routeLength: 2600 },
+    { level: 5, time: 60, deliveries: 3, trafficCount: 6, trafficSpeed: 290, routeLength: 3000 },
   ];
 
   const state = {
@@ -51,44 +50,38 @@
     height: 0,
     dpr: 1,
     running: false,
-    score: 0,
-    sorted: 0,
-    safety: 100,
-    timeLeft: 90,
     level: 1,
+    score: 0,
+    totalDeliveries: 0,
+    levelDeliveries: 0,
+    timeLeft: 40,
     lastTime: 0,
-    beltOffset: 0,
-    spawnTimer: 0,
-    packages: [],
-    routes: [],
-    popups: [],
-    effects: [],
-    obstacles: [],
-    draggedPkg: null,
-    selectedPkg: null,
-    pointerPos: { x: 0, y: 0 },
-    belt: { x: 0, y: 0, w: 0, h: 76 },
     keys: new Set(),
+    road: { x: 0, w: 0 },
     player: {
       x: 0,
       y: 0,
+      worldY: 0,
+      speed: 0,
+      maxSpeed: 360,
       vx: 0,
-      vy: 0,
-      speed: 260,
-      facing: 1,
-      walkPhase: 0,
-      moving: false,
-      carrying: null,
-      invuln: 0,
+      hasFood: false,
+      radius: 16,
     },
+    restaurantY: 160,
+    customerY: 1600,
+    traffic: [],
+    particles: [],
+    popups: [],
   };
 
-  // Web Audio API Synthesizer for Background Music & SFX
+  // --- Web Audio API: Horror-Atmosphere Driving Soundtrack & SFX ---
   let audioCtx = null;
   let bgmTimer = null;
   let bgmStep = 0;
 
   function ensureAudio() {
+    if (!soundToggle.checked) return;
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) audioCtx = new Ctx();
@@ -98,8 +91,8 @@
     }
   }
 
-  function playTone(freq, duration, type = "sine", vol = 0.12, delay = 0) {
-    if (!audioCtx) return;
+  function playTone(freq, duration, type = "sine", vol = 0.1, delay = 0) {
+    if (!soundToggle.checked || !audioCtx) return;
     const now = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -113,40 +106,18 @@
     osc.stop(now + duration);
   }
 
-  function playSelectSound() {
-    ensureAudio();
-    playTone(520, 0.07, "triangle", 0.1);
-  }
-
-  function playSuccessSound() {
-    ensureAudio();
-    playTone(587.33, 0.1, "sine", 0.12, 0);
-    playTone(880, 0.14, "sine", 0.12, 0.07);
-  }
-
-  function playErrorSound() {
-    ensureAudio();
-    playTone(180, 0.18, "sawtooth", 0.12, 0);
-    playTone(140, 0.22, "sawtooth", 0.1, 0.09);
-  }
-
-  function playLevelCompleteSound() {
-    ensureAudio();
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      playTone(f, 0.16, "triangle", 0.13, i * 0.09);
-    });
-  }
-
-  function startBgm() {
+  function startHorrorBgm() {
     ensureAudio();
     if (bgmTimer) return;
-    const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 392.0];
+    // Suspenseful minor/tritone horror progression
+    const notes = [110.0, 116.54, 130.81, 103.83, 98.0, 103.83, 123.47, 92.5];
     bgmTimer = setInterval(() => {
-      if (!state.running) return;
+      if (!state.running || !soundToggle.checked) return;
       const freq = notes[bgmStep % notes.length];
-      playTone(freq, 0.22, "sine", 0.035);
+      playTone(freq, 0.38, "sawtooth", 0.032);
+      if (bgmStep % 4 === 0) playTone(55, 0.65, "triangle", 0.06);
       bgmStep += 1;
-    }, 320);
+    }, 340);
   }
 
   function stopBgm() {
@@ -156,192 +127,109 @@
     }
   }
 
+  function playPickupSound() {
+    ensureAudio();
+    playTone(440, 0.09, "triangle", 0.12, 0);
+    playTone(660, 0.12, "triangle", 0.12, 0.07);
+  }
+
+  function playDeliverySound() {
+    ensureAudio();
+    playTone(523.25, 0.1, "sine", 0.14, 0);
+    playTone(659.25, 0.1, "sine", 0.14, 0.08);
+    playTone(783.99, 0.18, "sine", 0.14, 0.16);
+  }
+
+  function playCrashSound() {
+    ensureAudio();
+    playTone(130, 0.25, "sawtooth", 0.2, 0);
+    playTone(75, 0.35, "sawtooth", 0.22, 0.08);
+  }
+
+  function playBrakeSound() {
+    if (Math.random() < 0.15) playTone(210, 0.08, "sawtooth", 0.03);
+  }
+
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
     state.dpr = Math.min(window.devicePixelRatio || 1, 2);
     state.width = Math.max(320, Math.floor(rect.width));
-    state.height = Math.max(360, Math.floor(rect.height));
+    state.height = Math.max(400, Math.floor(rect.height));
 
     canvas.width = Math.floor(state.width * state.dpr);
     canvas.height = Math.floor(state.height * state.dpr);
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
 
-    layoutWorld();
+    state.road.w = Math.min(380, state.width * 0.72);
+    state.road.x = (state.width - state.road.w) / 2;
+    if (state.player.x === 0) state.player.x = state.width / 2;
+    state.player.x = Math.max(state.road.x + 22, Math.min(state.road.x + state.road.w - 22, state.player.x));
+    state.player.y = state.height * 0.74;
   }
 
-  function getActiveTypes() {
-    return state.level === 1 ? PACKAGE_TYPES.slice(0, 2) : PACKAGE_TYPES;
-  }
+  function setupLevel(levelNum) {
+    const cfg = LEVELS[levelNum - 1];
+    state.level = levelNum;
+    state.levelDeliveries = 0;
+    state.timeLeft = cfg.time;
+    state.player.worldY = 120;
+    state.player.speed = 0;
+    state.player.vx = 0;
+    state.player.hasFood = false;
+    state.player.x = state.width / 2;
 
-  function layoutWorld() {
-    const w = state.width;
-    const h = state.height;
-    const activeTypes = getActiveTypes();
+    state.restaurantY = 180;
+    state.customerY = cfg.routeLength;
 
-    // Conveyor belt across the upper-middle area
-    state.belt.x = 24;
-    state.belt.w = Math.max(200, w - 48);
-    state.belt.h = Math.min(82, Math.max(60, h * 0.14));
-    state.belt.y = Math.max(82, h * 0.24);
+    state.traffic = [];
+    state.particles = [];
+    state.popups = [];
 
-    // Delivery Route Bays along the bottom half (2 in Level 1 tutorial, 6 in Level 2+)
-    const cols = activeTypes.length <= 2 ? 2 : w < 640 ? 2 : 3;
-    const rows = Math.ceil(activeTypes.length / cols);
-    const gap = 12;
-    const marginX = 20;
-    const topY = state.belt.y + state.belt.h + 46;
-    const bottomPad = w < 640 ? 108 : 82;
-    const availH = Math.max(120, h - topY - bottomPad);
-    const bayW = (w - marginX * 2 - gap * (cols - 1)) / cols;
-    const bayH = (availH - gap * (rows - 1)) / rows;
-
-    const existingLoads = state.routes.map((r) => r.load || 0);
-    if (state.player.x === 0 && state.player.y === 0) {
-      state.player.x = w / 2;
-      state.player.y = state.belt.y + state.belt.h + 28;
-    } else {
-      state.player.x = Math.max(24, Math.min(w - 24, state.player.x));
-      state.player.y = Math.max(24, Math.min(h - 24, state.player.y));
+    for (let i = 0; i < cfg.trafficCount; i++) {
+      spawnTraffic(i * (cfg.routeLength / cfg.trafficCount) + 420, cfg.trafficSpeed);
     }
-    state.routes = activeTypes.map((type, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      return {
-        index: idx,
-        key: String(idx + 1),
-        type,
-        x: marginX + col * (bayW + gap),
-        y: topY + row * (bayH + gap),
-        w: bayW,
-        h: bayH,
-        load: existingLoads[idx] || 0,
-        capacity: 4,
-        flash: 0,
-        shake: 0,
-        departing: 0,
-      };
-    });
+    updateHud();
   }
 
-  function spawnPackage() {
-    const activeTypes = getActiveTypes();
-    let type = activeTypes[Math.floor(Math.random() * activeTypes.length)];
-    // Level 2+ competing hazard pattern: higher chance of CLD (short timer) and HAZ (high penalty)
-    if (state.level >= 2 && Math.random() < 0.42) {
-      type = Math.random() < 0.5 ? PACKAGE_TYPES[2] : PACKAGE_TYPES[3];
-    }
-    const size = Math.min(54, Math.max(44, state.belt.h * 0.68));
-    state.packages.push({
-      id: Math.random().toString(36).slice(2),
-      type,
-      x: state.belt.x + 12,
-      y: state.belt.y + (state.belt.h - size) / 2,
-      size,
-      age: 0,
-      dragging: false,
+  function spawnTraffic(worldY, baseSpeed) {
+    const laneCount = 3;
+    const laneW = state.road.w / laneCount;
+    const lane = Math.floor(Math.random() * laneCount);
+    const isBicycle = Math.random() < 0.45;
+    state.traffic.push({
+      x: state.road.x + lane * laneW + laneW / 2,
+      worldY,
+      speed: baseSpeed * (isBicycle ? 0.7 : 1.05),
+      type: isBicycle ? "bicycle" : "bike",
+      color: isBicycle ? "#38bdf8" : "#fb7185",
+      radius: isBicycle ? 13 : 16,
     });
   }
 
   function addPopup(x, y, text, color) {
-    if (!popupsToggle.checked) return;
     state.popups.push({ x, y, text, color, life: 1.0 });
   }
 
-  function applySafetyHit(amount, x, y, reason) {
-    playErrorSound();
-    state.safety = Math.max(0, state.safety - amount);
-    addPopup(x, y, `-${amount}% ${reason}`, "#fb7185");
-    updateHud();
-    if (state.safety <= 0) {
-      endGame();
-    }
-  }
-
-  function assignPackageToRoute(pkg, route) {
-    const idx = state.packages.indexOf(pkg);
-    if (idx !== -1) state.packages.splice(idx, 1);
-    if (state.selectedPkg === pkg) state.selectedPkg = null;
-    if (state.draggedPkg === pkg) state.draggedPkg = null;
-
-    if (pkg.type.routeIndex === route.index) {
-      playSuccessSound();
-      route.load += 1;
-      route.flash = 0.45;
-      const bonus = 100 + state.level * 15;
-      state.score += bonus;
-      state.sorted += 1;
-      addPopup(route.x + route.w / 2, route.y + 24, `✓ +${bonus}`, "#4ade80");
-      state.effects.push({ x: route.x + route.w / 2, y: route.y + route.h / 2, r: 16, maxR: 70, color: "#4ade80", life: 1 });
-
-      if (route.load >= route.capacity) {
-        route.load = 0;
-        route.departing = 1.0;
-        state.score += 150;
-        addPopup(route.x + route.w / 2, route.y + 48, "Vehicle Departing! +150", "#4ade80");
-      }
-
-      const prevLevel = state.level;
-      state.level = state.sorted < 6 ? 1 : 2 + Math.floor((state.sorted - 6) / 10);
-      if (prevLevel === 1 && state.level === 2) {
-        playLevelCompleteSound();
-        layoutWorld();
-        addPopup(state.width / 2, state.belt.y - 16, "Level 2! All 6 Routes Unlocked!", "#fbbf24");
-      }
-    } else {
-      route.flash = -0.45;
-      route.shake = 0.35;
-      state.score = Math.max(0, state.score - 50);
-      state.effects.push({ x: route.x + route.w / 2, y: route.y + route.h / 2, r: 16, maxR: 70, color: "#fb7185", life: 1 });
-      applySafetyHit(pkg.type.penalty, route.x + route.w / 2, route.y + 24, "✕ Misrouted! -50 pts");
-    }
-    updateHud();
-  }
-
-  function resetGame() {
-    state.score = 0;
-    state.sorted = 0;
-    state.safety = 100;
-    state.timeLeft = 90;
-    state.level = 1;
-    layoutWorld();
-    state.packages = [];
-    state.popups = [];
-    state.effects = [];
-    state.obstacles = [
-      { x: state.width * 0.25, y: state.belt.y + state.belt.h + 18, w: 38, h: 22, vx: 110 },
-      { x: state.width * 0.75, y: state.belt.y + state.belt.h + 18, w: 38, h: 22, vx: -135 },
-    ];
-    state.draggedPkg = null;
-    state.selectedPkg = null;
-    state.spawnTimer = 0;
-    state.player.x = state.width / 2;
-    state.player.y = state.belt.y + state.belt.h + 28;
-    state.player.vx = 0;
-    state.player.vy = 0;
-    state.player.carrying = null;
-    state.player.walkPhase = 0;
-    for (const r of state.routes) {
-      r.load = 0;
-      r.flash = 0;
-      r.departing = 0;
-    }
-    spawnPackage();
-    updateHud();
-  }
-
-  function startGame() {
-    resetGame();
-    state.running = true;
-    state.lastTime = performance.now();
+  function hideAllModals() {
     homeMenu.classList.add("hidden");
     howToPlayModal.classList.add("hidden");
     settingsModal.classList.add("hidden");
-    statusModal.classList.add("hidden");
-    winModal.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
     gameOverModal.classList.add("hidden");
+    victoryModal.classList.add("hidden");
+    exitModal.classList.add("hidden");
+  }
+
+  function startNewGame() {
+    state.score = 0;
+    state.totalDeliveries = 0;
+    setupLevel(1);
+    hideAllModals();
     hud.classList.remove("hidden");
     touchControls.classList.remove("hidden");
-    startBgm();
+    state.running = true;
+    state.lastTime = performance.now();
+    startHorrorBgm();
   }
 
   function showHomeMenu() {
@@ -349,580 +237,315 @@
     stopBgm();
     hud.classList.add("hidden");
     touchControls.classList.add("hidden");
-    howToPlayModal.classList.add("hidden");
-    settingsModal.classList.add("hidden");
-    statusModal.classList.add("hidden");
-    winModal.classList.add("hidden");
-    gameOverModal.classList.add("hidden");
+    hideAllModals();
     homeMenu.classList.remove("hidden");
   }
 
-  function endGame(won = false) {
+  function triggerGameOver(reason) {
     state.running = false;
     stopBgm();
-    const summary = `Final Score: <strong>${state.score}</strong><br/>Completed Deliveries: <strong>${state.sorted}</strong>`;
-    if (won) {
-      playLevelCompleteSound();
-      winSubtitle.innerHTML = summary;
-      winModal.classList.remove("hidden");
+    playCrashSound();
+    gameOverSubtitle.innerHTML = `${reason}<br/>Final Score: <strong>${state.score}</strong> | Deliveries: <strong>${state.totalDeliveries}</strong>`;
+    gameOverModal.classList.remove("hidden");
+  }
+
+  function completeLevel() {
+    state.running = false;
+    stopBgm();
+    playDeliverySound();
+    if (state.level >= 5) {
+      victorySubtitle.innerHTML = `You completed all 5 levels!<br/>Final Score: <strong>${state.score}</strong><br/>Total Deliveries: <strong>${state.totalDeliveries}</strong>`;
+      victoryModal.classList.remove("hidden");
     } else {
-      gameOverSubtitle.innerHTML = summary;
-      gameOverModal.classList.remove("hidden");
+      levelCompleteSubtitle.innerHTML = `Level ${state.level} Complete!<br/>Score: <strong>${state.score}</strong>`;
+      levelCompleteModal.classList.remove("hidden");
     }
   }
 
   function updateHud() {
+    const cfg = LEVELS[state.level - 1];
+    levelEl.textContent = `${state.level} / 5`;
     scoreEl.textContent = String(state.score);
-    sortedEl.textContent = String(state.sorted);
-    safetyEl.textContent = `${state.safety}%`;
+    deliveredEl.textContent = `${state.levelDeliveries} / ${cfg.deliveries}`;
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
-    timeEl.classList.toggle("safety-crit", state.timeLeft <= 15);
-    levelEl.textContent = String(state.level);
-
-    safetyEl.classList.remove("safety-ok", "safety-warn", "safety-crit");
-    if (state.safety > 60) safetyEl.classList.add("safety-ok");
-    else if (state.safety > 30) safetyEl.classList.add("safety-warn");
-    else safetyEl.classList.add("safety-crit");
+    timeEl.classList.toggle("time-crit", state.timeLeft <= 10);
+    speedEl.textContent = `${Math.round(state.player.speed * 0.25)} km/h`;
   }
 
   function update(dt) {
     if (!state.running) return;
 
+    const cfg = LEVELS[state.level - 1];
     state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;
       updateHud();
-      endGame(state.safety > 0);
+      triggerGameOver("Time's Up! You ran out of time.");
       return;
     }
-    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
-    timeEl.classList.toggle("safety-crit", state.timeLeft <= 15);
 
-    // Update moving warehouse forklifts
-    if (state.player.invuln > 0) state.player.invuln = Math.max(0, state.player.invuln - dt);
-    const activeObsCount = state.level === 1 ? 1 : state.obstacles.length;
-    for (let i = 0; i < activeObsCount; i++) {
-      const ob = state.obstacles[i];
-      ob.y = state.belt.y + state.belt.h + 18;
-      ob.x += ob.vx * dt;
-      if (ob.x < 24) {
-        ob.x = 24;
-        ob.vx = Math.abs(ob.vx);
-      } else if (ob.x + ob.w > state.width - 24) {
-        ob.x = state.width - 24 - ob.w;
-        ob.vx = -Math.abs(ob.vx);
-      }
-
-      // Check collision with player
-      if (
-        state.player.invuln <= 0 &&
-        state.player.x + 12 > ob.x &&
-        state.player.x - 12 < ob.x + ob.w &&
-        state.player.y + 14 > ob.y &&
-        state.player.y - 14 < ob.y + ob.h
-      ) {
-        state.player.invuln = 1.2;
-        applySafetyHit(10, state.player.x, state.player.y - 20, "Forklift Hit!");
-      }
-    }
-
-    // Smooth player character movement
-    let ix = 0;
-    let iy = 0;
-    if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) ix -= 1;
-    if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) ix += 1;
-    if (state.keys.has("ArrowUp") || state.keys.has("KeyW")) iy -= 1;
-    if (state.keys.has("ArrowDown") || state.keys.has("KeyS")) iy += 1;
-
-    const len = Math.hypot(ix, iy);
-    if (len > 0) {
-      ix /= len;
-      iy /= len;
-      if (ix !== 0) state.player.facing = ix > 0 ? 1 : -1;
-    }
-
-    const targetVx = ix * state.player.speed;
-    const targetVy = iy * state.player.speed;
-    const accel = Math.min(1, dt * 14);
-    state.player.vx += (targetVx - state.player.vx) * accel;
-    state.player.vy += (targetVy - state.player.vy) * accel;
-
-    state.player.x = Math.max(22, Math.min(state.width - 22, state.player.x + state.player.vx * dt));
-    state.player.y = Math.max(22, Math.min(state.height - 22, state.player.y + state.player.vy * dt));
-
-    const speedMag = Math.hypot(state.player.vx, state.player.vy);
-    state.player.moving = speedMag > 15;
-    if (state.player.moving) {
-      state.player.walkPhase += dt * (speedMag * 0.055);
+    // Acceleration & Braking
+    const gas = state.keys.has("ArrowUp") || state.keys.has("KeyW");
+    const brake = state.keys.has("ArrowDown") || state.keys.has("KeyS") || state.keys.has("Space");
+    if (gas) {
+      state.player.speed = Math.min(state.player.maxSpeed, state.player.speed + 280 * dt);
+    } else if (brake) {
+      state.player.speed = Math.max(0, state.player.speed - 420 * dt);
+      if (state.player.speed > 20) playBrakeSound();
     } else {
-      state.player.walkPhase = 0;
+      state.player.speed = Math.max(0, state.player.speed - 140 * dt);
     }
 
-    // Player picks up package on contact if hands are free
-    if (!state.player.carrying) {
-      for (let i = state.packages.length - 1; i >= 0; i--) {
-        const pkg = state.packages[i];
-        if (!pkg.dragging && Math.hypot(state.player.x - (pkg.x + pkg.size / 2), state.player.y - (pkg.y + pkg.size / 2)) < 34) {
-          state.player.carrying = pkg;
-          state.packages.splice(i, 1);
-          if (state.selectedPkg === pkg) state.selectedPkg = null;
-          playSelectSound();
-          addPopup(state.player.x, state.player.y - 28, "Picked up!", pkg.type.color);
-          break;
-        }
-      }
-    } else {
-      // Player delivers carried package when walking into a route bay
-      for (const r of state.routes) {
-        if (state.player.x >= r.x && state.player.x <= r.x + r.w && state.player.y >= r.y && state.player.y <= r.y + r.h) {
-          assignPackageToRoute(state.player.carrying, r);
-          state.player.carrying = null;
-          break;
-        }
-      }
+    // Steering
+    let steer = 0;
+    if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) steer -= 1;
+    if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) steer += 1;
+    const targetVx = steer * 240;
+    state.player.vx += (targetVx - state.player.vx) * Math.min(1, dt * 14);
+    state.player.x = Math.max(
+      state.road.x + 22,
+      Math.min(state.road.x + state.road.w - 22, state.player.x + state.player.vx * dt)
+    );
+
+    // Move along road
+    state.player.worldY += state.player.speed * dt;
+
+    // Dust particles
+    if (particlesToggle.checked && state.player.speed > 40 && Math.random() < 0.6) {
+      state.particles.push({
+        x: state.player.x + (Math.random() - 0.5) * 10,
+        y: state.player.y + 18,
+        r: 3 + Math.random() * 4,
+        life: 0.6,
+      });
     }
 
-    const paceMult = difficultySelect.value === "rush" ? 1.35 : 1;
-    const beltSpeed = (48 + (state.level - 1) * 10) * paceMult;
-    state.beltOffset = (state.beltOffset + beltSpeed * dt) % 32;
-
-    const spawnInterval = Math.max(0.85, 2.5 - (state.level - 1) * 0.25);
-    const maxPackages = state.level === 1 ? 6 : 10;
-    state.spawnTimer += dt;
-    if (state.spawnTimer >= spawnInterval && state.packages.length < maxPackages) {
-      state.spawnTimer = 0;
-      spawnPackage();
+    // Restaurant Pickup
+    if (!state.player.hasFood && Math.abs(state.player.worldY - state.restaurantY) < 48) {
+      state.player.hasFood = true;
+      playPickupSound();
+      addPopup(state.player.x, state.player.y - 30, "Food Collected!", "#fbbf24");
     }
 
-    for (let i = state.packages.length - 1; i >= 0; i--) {
-      const pkg = state.packages[i];
-      pkg.age += dt;
+    // Customer Delivery
+    if (state.player.hasFood && Math.abs(state.player.worldY - state.customerY) < 55) {
+      state.player.hasFood = false;
+      state.levelDeliveries += 1;
+      state.totalDeliveries += 1;
+      state.score += 200 + Math.ceil(state.timeLeft) * 5;
+      playDeliverySound();
+      addPopup(state.player.x, state.player.y - 30, "Delivered! +200", "#4ade80");
 
-      if (!pkg.dragging) {
-        pkg.x += beltSpeed * dt;
-      }
-
-      // Check if package fell off the end of the conveyor
-      if (!pkg.dragging && pkg.x + pkg.size > state.belt.x + state.belt.w) {
-        state.packages.splice(i, 1);
-        if (state.selectedPkg === pkg) state.selectedPkg = null;
-        applySafetyHit(pkg.type.penalty, state.belt.x + state.belt.w - 40, state.belt.y, "Dropped!");
-        continue;
-      }
-
-      // Check if Cold Chain or timed package spoiled
-      if (pkg.age >= pkg.type.maxAge) {
-        state.packages.splice(i, 1);
-        if (state.selectedPkg === pkg) state.selectedPkg = null;
-        if (state.draggedPkg === pkg) state.draggedPkg = null;
-        applySafetyHit(pkg.type.penalty, pkg.x, pkg.y, "Expired!");
+      if (state.levelDeliveries >= cfg.deliveries) {
+        updateHud();
+        completeLevel();
+        return;
+      } else {
+        // Loop back to restaurant for next delivery in this level
+        state.player.worldY = 80;
       }
     }
 
-    for (const r of state.routes) {
-      if (r.flash > 0) r.flash = Math.max(0, r.flash - dt);
-      else if (r.flash < 0) r.flash = Math.min(0, r.flash + dt);
-      if (r.shake > 0) r.shake = Math.max(0, r.shake - dt);
-      if (r.departing > 0) r.departing = Math.max(0, r.departing - dt * 0.7);
+    // Update Opposite-Direction Traffic & Collision Detection
+    for (const t of state.traffic) {
+      t.worldY -= t.speed * dt;
+      if (t.worldY < state.player.worldY - 450) {
+        t.worldY = state.player.worldY + 700 + Math.random() * 350;
+        const laneW = state.road.w / 3;
+        t.x = state.road.x + Math.floor(Math.random() * 3) * laneW + laneW / 2;
+      }
+
+      const screenY = state.player.y - (t.worldY - state.player.worldY);
+      const dist = Math.hypot(state.player.x - t.x, state.player.y - screenY);
+      if (dist < state.player.radius + t.radius - 4) {
+        triggerGameOver("CRASH! You collided with oncoming traffic.");
+        return;
+      }
     }
 
-    for (let i = state.effects.length - 1; i >= 0; i--) {
-      const ef = state.effects[i];
-      ef.life -= dt * 2.2;
-      ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 8);
-      if (ef.life <= 0) state.effects.splice(i, 1);
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      state.particles[i].y += 40 * dt;
+      state.particles[i].life -= dt * 1.4;
+      if (state.particles[i].life <= 0) state.particles.splice(i, 1);
     }
 
     for (let i = state.popups.length - 1; i >= 0; i--) {
-      state.popups[i].y -= 28 * dt;
+      state.popups[i].y -= 30 * dt;
       state.popups[i].life -= dt * 1.1;
       if (state.popups[i].life <= 0) state.popups.splice(i, 1);
     }
+
+    updateHud();
   }
 
-  function drawWarehouseEnvironment() {
-    const w = state.width;
-    const h = state.height;
-
-    // Warm warehouse floor with subtle tile grid
-    ctx.fillStyle = "#162032";
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
-    ctx.lineWidth = 1;
-    const tile = 48;
-    for (let x = 0; x < w; x += tile) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += tile) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-
-    // Road background at the bottom
-    const roadH = Math.min(72, Math.max(48, h * 0.11));
-    const roadY = h - roadH;
-    ctx.fillStyle = "#1f2937";
-    ctx.fillRect(0, roadY, w, roadH);
-
-    // Sidewalk / loading dock curb
-    ctx.fillStyle = "#475569";
-    ctx.fillRect(0, roadY - 6, w, 6);
-
-    // Dashed yellow road center line
-    ctx.save();
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([22, 16]);
-    ctx.beginPath();
-    ctx.moveTo(0, roadY + roadH / 2);
-    ctx.lineTo(w, roadY + roadH / 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // Package Storage Areas (top-left and top-right racks)
-    const rackW = Math.min(130, w * 0.22);
-    const rackH = 44;
-    const rackY = Math.max(18, state.belt.y - rackH - 14);
-    const racks = [
-      { x: 24, label: "STORAGE A", boxes: ["#38bdf8", "#f59e0b", "#22d3ee"] },
-      { x: w - rackW - 24, label: "STORAGE B", boxes: ["#fb7185", "#38bdf8", "#4ade80"] },
-    ];
-    for (const rack of racks) {
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.roundRect(rack.x, rackY, rackW, rackH, 8);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#475569";
-      ctx.stroke();
-
-      // Stored colorful boxes on rack
-      rack.boxes.forEach((col, i) => {
-        const bx = rack.x + 10 + i * 24;
-        const by = rackY + 8;
-        ctx.fillStyle = col;
-        ctx.fillRect(bx, by, 18, 16);
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx, by, 18, 16);
-      });
-
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "bold 10px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(rack.label, rack.x + rackW / 2, rackY + rackH - 7);
-    }
-
-    // Sorting Desks between conveyor belt and route bays
-    const deskY = state.belt.y + state.belt.h + 8;
-    const deskW = Math.min(110, w * 0.2);
-    const deskPositions = [w * 0.22 - deskW / 2, w * 0.5 - deskW / 2, w * 0.78 - deskW / 2];
-    for (const dx of deskPositions) {
-      ctx.fillStyle = "#78350f";
-      ctx.beginPath();
-      ctx.roundRect(dx, deskY, deskW, 20, 5);
-      ctx.fill();
-      ctx.strokeStyle = "#b45309";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Scanner pad on desk
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(dx + deskW / 2 - 10, deskY + 5, 20, 10);
-    }
-  }
-
-  function drawDeliveryVehicle(r) {
-    const driveOffset = r.departing > 0 ? (1 - r.departing) * 70 : 0;
-    const vx = r.x + r.w / 2 - 26 + driveOffset;
-    const vy = r.y + r.h - 62;
-    if (vy < r.y + 52) return;
+  function drawMiniMap() {
+    const mw = 96;
+    const mh = 130;
+    const mx = state.width - mw - 14;
+    const my = 62;
+    const cfg = LEVELS[state.level - 1];
 
     ctx.save();
-    if (r.departing > 0) {
-      ctx.globalAlpha = Math.max(0.25, r.departing);
-    }
-
-    // Cargo body
-    ctx.fillStyle = r.type.color;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.beginPath();
-    ctx.roundRect(vx, vy, 36, 22, 4);
+    ctx.roundRect(mx, my, mw, mh, 10);
     ctx.fill();
-
-    // Collected packages visible inside cargo bay
-    const shownCount = r.departing > 0 ? r.capacity : r.load;
-    for (let i = 0; i < shownCount; i++) {
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(vx + 4 + i * 7, vy + 6, 5, 10);
-    }
-
-    // Cab
-    ctx.fillStyle = "#e2e8f0";
-    ctx.beginPath();
-    ctx.roundRect(vx + 36, vy + 4, 16, 18, 3);
-    ctx.fill();
-
-    // Windshield
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(vx + 42, vy + 7, 8, 8);
-
-    // Wheels
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(vx + 10, vy + 23, 5, 0, Math.PI * 2);
-    ctx.arc(vx + 42, vy + 23, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (r.departing > 0) {
-      ctx.fillStyle = "#4ade80";
-      ctx.font = "bold 10px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("DELIVERING!", vx + 26, vy - 6);
-    }
-    ctx.restore();
-  }
-
-  function drawPlayer() {
-    const p = state.player;
-    const swing = p.moving ? Math.sin(p.walkPhase) * 6 : 0;
-    const bob = p.moving ? Math.abs(Math.cos(p.walkPhase)) * 2.5 : 0;
-
-    ctx.save();
-    ctx.translate(p.x, p.y - bob);
-
-    // Shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    ctx.beginPath();
-    ctx.ellipse(0, 18 + bob, 13, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Animated Legs
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 5;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-4, 8);
-    ctx.lineTo(-4 - swing * 0.6, 17);
-    ctx.moveTo(4, 8);
-    ctx.lineTo(4 + swing * 0.6, 17);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Hi-Vis Vest Body
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.roundRect(-10, -8, 20, 18, 5);
-    ctx.fill();
-    ctx.fillStyle = "#fef08a";
-    ctx.fillRect(-9, -1, 18, 3);
-
-    // Animated Arms
-    ctx.strokeStyle = "#fcd34d";
+    // Route line
+    ctx.strokeStyle = "#475569";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-10, -4);
-    ctx.lineTo(-14, 5 + swing * 0.5);
-    ctx.moveTo(10, -4);
-    ctx.lineTo(14, 5 - swing * 0.5);
+    ctx.moveTo(mx + mw / 2, my + 16);
+    ctx.lineTo(mx + mw / 2, my + mh - 16);
     ctx.stroke();
 
-    // Head & Cap
-    ctx.fillStyle = "#fde68a";
+    const mapY = (wy) => my + mh - 16 - Math.max(0, Math.min(1, wy / cfg.routeLength)) * (mh - 32);
+
+    // Restaurant dot
+    ctx.fillStyle = "#f59e0b";
     ctx.beginPath();
-    ctx.arc(0, -14, 8, 0, Math.PI * 2);
+    ctx.arc(mx + mw / 2, mapY(state.restaurantY), 5, 0, Math.PI * 2);
     ctx.fill();
 
+    // Customer dot
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.arc(mx + mw / 2, mapY(state.customerY), 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Player dot
     ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
-    ctx.arc(0, -16, 8, Math.PI, 0);
+    ctx.arc(mx + mw / 2, mapY(state.player.worldY), 4.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(p.facing > 0 ? 0 : -10, -17, 10, 3);
-
-    // Carried Package
-    if (p.carrying) {
-      ctx.fillStyle = p.carrying.type.color;
-      ctx.fillRect(-10, -34, 20, 16);
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-10, -34, 20, 16);
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 9px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(p.carrying.type.id, 0, -26);
-    }
-
     ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, state.width, state.height);
-    drawWarehouseEnvironment();
 
-    // Level 1 Tutorial Banner / Level 2+ Hazard Alert
-    if (state.running && state.level === 1) {
-      ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      ctx.beginPath();
-      ctx.roundRect(state.width / 2 - 220, state.belt.y - 34, 440, 26, 8);
-      ctx.fill();
-      ctx.fillStyle = "#fbbf24";
-      ctx.font = "bold 12px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("TUTORIAL (Level 1): Match STD → Metro & FRG → Glassworks! Drag, click, or press 1–2", state.width / 2, state.belt.y - 21);
-      ctx.restore();
-    } else if (state.running && state.level >= 2) {
-      const hasHazard = state.packages.some((p) => p.type.id === "HAZ" || p.type.id === "CLD");
-      if (hasHazard) {
-        ctx.save();
-        ctx.fillStyle = "rgba(127, 29, 29, 0.85)";
-        ctx.beginPath();
-        ctx.roundRect(state.width / 2 - 190, state.belt.y - 34, 380, 26, 8);
-        ctx.fill();
-        ctx.fillStyle = "#fecdd3";
-        ctx.font = "bold 12px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("⚠ HAZARD SURGE: Prioritize CLD Timers & Route HAZ Safely!", state.width / 2, state.belt.y - 21);
-        ctx.restore();
-      }
+    // Night surroundings
+    ctx.fillStyle = "#060913";
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    // Road
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(state.road.x, 0, state.road.w, state.height);
+
+    // Streetlamp lighting pools
+    const offset = state.player.worldY % 180;
+    for (let y = -180 + offset; y < state.height + 180; y += 180) {
+      const grad = ctx.createRadialGradient(state.road.x + 12, y, 4, state.road.x + 12, y, 70);
+      grad.addColorStop(0, "rgba(250, 204, 21, 0.16)");
+      grad.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(state.road.x, y - 70, 140, 140);
     }
 
-    // Conveyor Belt
-    const { x: bx, y: by, w: bw, h: bh } = state.belt;
-    ctx.fillStyle = "#1e293b";
-    ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 12);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#334155";
-    ctx.stroke();
-
-    // Moving belt chevrons
+    // Lane markings
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, 12);
-    ctx.clip();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
     ctx.lineWidth = 3;
-    for (let cx = bx - 32 + state.beltOffset; cx < bx + bw + 32; cx += 32) {
+    ctx.setLineDash([24, 22]);
+    ctx.lineDashOffset = state.player.worldY;
+    const laneW = state.road.w / 3;
+    for (let i = 1; i < 3; i++) {
       ctx.beginPath();
-      ctx.moveTo(cx, by + 10);
-      ctx.lineTo(cx + 14, by + bh / 2);
-      ctx.lineTo(cx, by + bh - 10);
+      ctx.moveTo(state.road.x + laneW * i, 0);
+      ctx.lineTo(state.road.x + laneW * i, state.height);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Danger zone at end of belt
-    ctx.fillStyle = "rgba(251, 113, 133, 0.18)";
-    ctx.fillRect(bx + bw - 28, by + 2, 26, bh - 4);
-
-    // Delivery Route Bays
-    for (const r of state.routes) {
-      ctx.save();
-      const shakeX = r.shake > 0 ? Math.sin(r.shake * 55) * 6 : 0;
-      ctx.translate(shakeX, 0);
-
-      let bg = "rgba(30, 41, 59, 0.85)";
-      if (r.flash > 0) bg = "rgba(74, 222, 128, 0.32)";
-      else if (r.flash < 0) bg = "rgba(251, 113, 133, 0.36)";
-
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 14);
-      ctx.fill();
-
-      ctx.lineWidth = r.flash !== 0 ? 4 : 2.5;
-      ctx.strokeStyle = r.flash > 0 ? "#4ade80" : r.flash < 0 ? "#fb7185" : r.type.color;
-      ctx.stroke();
-
-      // Route Header
-      ctx.fillStyle = r.type.color;
-      ctx.font = "bold 14px system-ui, sans-serif";
+    // Restaurant Pickup Zone & Person
+    const restScreenY = state.player.y - (state.restaurantY - state.player.worldY);
+    if (restScreenY > -80 && restScreenY < state.height + 80) {
+      ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.fillRect(state.road.x, restScreenY - 30, state.road.w, 60);
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 13px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`ROUTE ${r.key}: ${r.type.name.toUpperCase()}`, r.x + r.w / 2, r.y + 26);
-
-      // Accepted Package Tag & Destination
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText(`${r.type.id} → ${r.type.dest}`, r.x + r.w / 2, r.y + 46);
-
-      drawDeliveryVehicle(r);
-
-      // Van Load Bar
-      const barW = Math.min(140, r.w - 32);
-      const barX = r.x + (r.w - barW) / 2;
-      const barY = r.y + r.h - 28;
-      ctx.fillStyle = "#0f172a";
+      ctx.fillText("RESTAURANT PICKUP", state.width / 2, restScreenY - 8);
+      // Pickup Person
+      ctx.fillStyle = "#f59e0b";
       ctx.beginPath();
-      ctx.roundRect(barX, barY, barW, 12, 6);
+      ctx.arc(state.road.x + 28, restScreenY + 8, 9, 0, Math.PI * 2);
       ctx.fill();
-
-      const fillW = (r.load / r.capacity) * barW;
-      if (fillW > 0) {
-        ctx.fillStyle = r.type.color;
-        ctx.beginPath();
-        ctx.roundRect(barX, barY, fillW, 12, 6);
-        ctx.fill();
-      }
-      ctx.restore();
     }
 
-    // Packages
-    for (const pkg of state.packages) {
-      const isSelected = state.selectedPkg === pkg;
-      ctx.save();
-      ctx.fillStyle = pkg.type.color;
-      ctx.beginPath();
-      ctx.roundRect(pkg.x, pkg.y, pkg.size, pkg.size, 8);
-      ctx.fill();
-
-      // Packing tape stripe
-      ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
-      ctx.fillRect(pkg.x + pkg.size * 0.38, pkg.y + 2, pkg.size * 0.24, pkg.size - 10);
-
-      ctx.lineWidth = isSelected ? 3.5 : 2;
-      ctx.strokeStyle = isSelected ? "#ffffff" : "#0f172a";
-      ctx.stroke();
-
-      // Label
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 12px system-ui, sans-serif";
+    // Customer Receiver Zone & Person
+    const custScreenY = state.player.y - (state.customerY - state.player.worldY);
+    if (custScreenY > -80 && custScreenY < state.height + 80) {
+      ctx.fillStyle = "rgba(74, 222, 128, 0.22)";
+      ctx.fillRect(state.road.x, custScreenY - 30, state.road.w, 60);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 13px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(pkg.type.id, pkg.x + pkg.size / 2, pkg.y + pkg.size * 0.36);
-
-      // Destination name
-      ctx.font = "700 9px system-ui, sans-serif";
-      ctx.fillText(pkg.type.dest, pkg.x + pkg.size / 2, pkg.y + pkg.size * 0.64);
-
-      // Urgency bar
-      const lifeRatio = Math.max(0, 1 - pkg.age / pkg.type.maxAge);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.5)";
-      ctx.fillRect(pkg.x + 4, pkg.y + pkg.size - 7, pkg.size - 8, 4);
-      ctx.fillStyle = lifeRatio < 0.3 ? "#fb7185" : "#f8fafc";
-      ctx.fillRect(pkg.x + 4, pkg.y + pkg.size - 7, (pkg.size - 8) * lifeRatio, 4);
-      ctx.restore();
-    }
-
-    // Expanding sort feedback rings
-    for (const ef of state.effects) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, ef.life);
-      ctx.strokeStyle = ef.color;
-      ctx.lineWidth = 4;
+      ctx.fillText("CUSTOMER DROP-OFF", state.width / 2, custScreenY - 8);
+      // Customer Receiver Person
+      ctx.fillStyle = "#4ade80";
       ctx.beginPath();
-      ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(state.road.x + state.road.w - 28, custScreenY + 8, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Dust particles
+    for (const p of state.particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Opposite-Direction Traffic (Bikes & Bicycles)
+    for (const t of state.traffic) {
+      const sy = state.player.y - (t.worldY - state.player.worldY);
+      if (sy < -40 || sy > state.height + 40) continue;
+      ctx.save();
+      ctx.fillStyle = t.color;
+      ctx.beginPath();
+      ctx.roundRect(t.x - 10, sy - 16, 20, 32, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(t.x - 5, sy + 12, 10, 4);
       ctx.restore();
     }
+
+    // Player Bike Headlight Cone
+    if (particlesToggle.checked) {
+      const grad = ctx.createRadialGradient(state.player.x, state.player.y - 16, 6, state.player.x, state.player.y - 90, 110);
+      grad.addColorStop(0, "rgba(254, 240, 138, 0.35)");
+      grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(state.player.x - 8, state.player.y - 16);
+      ctx.lineTo(state.player.x - 55, state.player.y - 140);
+      ctx.lineTo(state.player.x + 55, state.player.y - 140);
+      ctx.lineTo(state.player.x + 8, state.player.y - 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Player Delivery Bike
+    ctx.save();
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.roundRect(state.player.x - 11, state.player.y - 18, 22, 36, 7);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(state.player.x, state.player.y - 4, 7, 0, Math.PI * 2);
+    ctx.fill();
+    if (state.player.hasFood) {
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(state.player.x - 7, state.player.y + 4, 14, 10);
+    }
+    ctx.restore();
 
     // Popups
     for (const p of state.popups) {
@@ -934,26 +557,7 @@
       ctx.globalAlpha = 1;
     }
 
-    drawPlayer();
-
-    // Moving Forklift Obstacles
-    const activeObsCount = state.level === 1 ? 1 : state.obstacles.length;
-    for (let i = 0; i < activeObsCount; i++) {
-      const ob = state.obstacles[i];
-      ctx.save();
-      ctx.fillStyle = "#eab308";
-      ctx.beginPath();
-      ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 5);
-      ctx.fill();
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Hazard stripe
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 5);
-      ctx.restore();
-    }
+    if (state.running) drawMiniMap();
   }
 
   function loop(now) {
@@ -964,122 +568,24 @@
     requestAnimationFrame(loop);
   }
 
-  function getPointerPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  }
+  // Keyboard & On-Screen Controls
+  window.addEventListener("keydown", (e) => state.keys.add(e.code));
+  window.addEventListener("keyup", (e) => state.keys.delete(e.code));
 
-  canvas.addEventListener("pointerdown", (e) => {
-    if (!state.running) return;
-    const pos = getPointerPos(e);
-    state.pointerPos = pos;
-
-    // Check if clicking a package
-    for (let i = state.packages.length - 1; i >= 0; i--) {
-      const pkg = state.packages[i];
-      if (pos.x >= pkg.x && pos.x <= pkg.x + pkg.size && pos.y >= pkg.y && pos.y <= pkg.y + pkg.size) {
-        state.draggedPkg = pkg;
-        state.selectedPkg = pkg;
-        pkg.dragging = true;
-        playSelectSound();
-        return;
-      }
-    }
-
-    // If a package is selected, clicking a route assigns it
-    if (state.selectedPkg) {
-      for (const r of state.routes) {
-        if (pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h) {
-          assignPackageToRoute(state.selectedPkg, r);
-          return;
-        }
-      }
-    }
-  });
-
-  canvas.addEventListener("pointermove", (e) => {
-    if (!state.draggedPkg) return;
-    const pos = getPointerPos(e);
-    state.draggedPkg.x = pos.x - state.draggedPkg.size / 2;
-    state.draggedPkg.y = pos.y - state.draggedPkg.size / 2;
-  });
-
-  canvas.addEventListener("pointerup", (e) => {
-    if (!state.draggedPkg) return;
-    const pkg = state.draggedPkg;
-    pkg.dragging = false;
-    state.draggedPkg = null;
-
-    const pos = getPointerPos(e);
-    for (const r of state.routes) {
-      if (pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h) {
-        assignPackageToRoute(pkg, r);
-        return;
-      }
-    }
-
-    // Snap back onto belt if not dropped on a route
-    pkg.y = state.belt.y + (state.belt.h - pkg.size) / 2;
-    pkg.x = Math.max(state.belt.x + 8, Math.min(state.belt.x + state.belt.w - pkg.size - 8, pkg.x));
-  });
-
-  function cycleSelectedPackage() {
-    if (state.packages.length === 0) return;
-    const idx = state.packages.indexOf(state.selectedPkg);
-    state.selectedPkg = state.packages[(idx + 1) % state.packages.length];
-  }
-
-  window.addEventListener("keydown", (e) => {
-    state.keys.add(e.code);
-    if (!state.running) return;
-    if (e.code === "Tab" || e.code === "KeyQ") {
-      e.preventDefault();
-      cycleSelectedPackage();
-      return;
-    }
-    const keyNum = Number(e.key);
-    if (keyNum >= 1 && keyNum <= PACKAGE_TYPES.length) {
-      const targetPkg = state.selectedPkg || state.packages[0];
-      const route = state.routes[keyNum - 1];
-      if (targetPkg && route) {
-        assignPackageToRoute(targetPkg, route);
-      }
-    }
-  });
-
-  // On-screen D-pad movement
-  document.querySelectorAll(".dpad-btn").forEach((btn) => {
-    const dir = btn.dataset.dir;
-    const release = () => state.keys.delete(dir);
+  document.querySelectorAll(".ctrl-btn").forEach((btn) => {
+    const key = btn.dataset.key;
+    const release = () => state.keys.delete(key);
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      state.keys.add(dir);
+      state.keys.add(key);
     });
     btn.addEventListener("pointerup", release);
     btn.addEventListener("pointerleave", release);
     btn.addEventListener("pointercancel", release);
   });
 
-  nextPkgBtn.addEventListener("click", () => {
-    if (state.running) cycleSelectedPackage();
-  });
-
-  document.querySelectorAll(".route-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (!state.running) return;
-      const route = state.routes[Number(btn.dataset.route)];
-      const targetPkg = state.selectedPkg || state.packages[0];
-      if (targetPkg && route) {
-        assignPackageToRoute(targetPkg, route);
-      }
-    });
-  });
-
-  window.addEventListener("keyup", (e) => {
-    state.keys.delete(e.code);
-  });
-
-  playButton.addEventListener("click", startGame);
+  // Menu & Modal Buttons
+  playButton.addEventListener("click", startNewGame);
   howToPlayButton.addEventListener("click", () => {
     homeMenu.classList.add("hidden");
     howToPlayModal.classList.remove("hidden");
@@ -1094,20 +600,24 @@
 
   exitButton.addEventListener("click", () => {
     homeMenu.classList.add("hidden");
-    statusTitle.textContent = "Thanks for Playing!";
-    statusSubtitle.textContent = "Your shift is complete. You can close this browser tab or return to the main menu.";
-    statusPrimaryBtn.classList.add("hidden");
-    statusModal.classList.remove("hidden");
+    exitModal.classList.remove("hidden");
   });
+  exitMenuBtn.addEventListener("click", showHomeMenu);
 
-  statusPrimaryBtn.addEventListener("click", startGame);
-  statusMenuBtn.addEventListener("click", showHomeMenu);
-  winRestartBtn.addEventListener("click", startGame);
-  winMenuBtn.addEventListener("click", showHomeMenu);
-  gameOverRestartBtn.addEventListener("click", startGame);
+  nextLevelBtn.addEventListener("click", () => {
+    hideAllModals();
+    setupLevel(state.level + 1);
+    state.running = true;
+    state.lastTime = performance.now();
+    startHorrorBgm();
+  });
+  levelMenuBtn.addEventListener("click", showHomeMenu);
+  gameOverRestartBtn.addEventListener("click", startNewGame);
   gameOverMenuBtn.addEventListener("click", showHomeMenu);
-  window.addEventListener("resize", resizeCanvas);
+  victoryRestartBtn.addEventListener("click", startNewGame);
+  victoryMenuBtn.addEventListener("click", showHomeMenu);
 
+  window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   requestAnimationFrame(loop);
 })();

@@ -1,95 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DELIVERY HUB — Package Sorting Simulation</title>
+  <title>G0290 – Delivery Hub | 2D Food Delivery Driving Sim</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
   <div id="game-container">
-    <canvas id="gameCanvas" aria-label="Delivery Hub Sorting Simulation Canvas"></canvas>
+    <canvas id="gameCanvas" aria-label="Delivery Hub 2D Food Delivery Driving Simulation"></canvas>
 
+    <!-- HUD -->
     <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-pill">
+        <span class="hud-label">Level</span>
+        <span id="levelValue" class="hud-value">1 / 5</span>
+      </div>
       <div class="hud-pill">
         <span class="hud-label">Score</span>
         <span id="scoreValue" class="hud-value">0</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">Sorted</span>
-        <span id="sortedValue" class="
-        
-        <span class=" hud-label">Safety</span>
-        <span id="safetyValue" class="hud-value safety-ok">100%</span>
+        <span class="hud-label">Deliveries</span>
+        <span id="deliveredValue" class="hud-value">0 / 1</span>
       </div>
       <div class="hud-pill">
         <span class="hud-label">Time</span>
-        <span id="timeValue" class="hud-value">90s</span>
+        <span id="timeValue" class="hud-value">40s</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">Shift</span>
-        <span id="levelValue" class="hud-value">1</span>
+        <span class="hud-label">Speed</span>
+        <span id="speedValue" class="hud-value">0 km/h</span>
       </div>
     </header>
 
-    <!-- On-Screen Controls (Mobile & Desktop) -->
-    <div id="touchControls" class="hidden" aria-label="On-Screen Controls">
-      <div class="dpad" aria-label="Movement Pad">
-        <button class="dpad-btn dpad-up" data-dir="ArrowUp" type="button" aria-label="Move Up">▲</button>
-        <button class="dpad-btn dpad-left" data-dir="ArrowLeft" type="button" aria-label="Move Left">◀</button>
-        <button class="dpad-btn dpad-down" data-dir="ArrowDown" type="button" aria-label="Move Down">▼</button>
-        <button class="dpad-btn dpad-right" data-dir="ArrowRight" type="button" aria-label="Move Right">▶</button>
+    <!-- On-Screen Vehicle Controls -->
+    <div id="touchControls" class="hidden" aria-label="Vehicle Controls">
+      <div class="steer-pad">
+        <button class="ctrl-btn" data-key="ArrowLeft" type="button" aria-label="Steer Left">◀</button>
+        <button class="ctrl-btn" data-key="ArrowRight" type="button" aria-label="Steer Right">▶</button>
       </div>
-      <div class="action-pad" aria-label="Package & Route Controls">
-        <button id="nextPkgBtn" class="action-btn" type="button">Next Pkg</button>
-        <div class="route-btns">
-          <button class="route-btn" data-route="0" type="button">R1</button>
-          <button class="route-btn" data-route="1" type="button">R2</button>
-          <button class="route-btn" data-route="2" type="button">R3</button>
-          <button class="route-btn" data-route="3" type="button">R4</button>
-          <button class="route-btn" data-route="4" type="button">R5</button>
-          <button class="route-btn" data-route="5" type="button">R6</button>
-        </div>
+      <div class="pedal-pad">
+        <button class="ctrl-btn btn-brake" data-key="ArrowDown" type="button">BRAKE</button>
+        <button class="ctrl-btn btn-gas" data-key="ArrowUp" type="button">GAS</button>
       </div>
     </div>
 
-    <!-- Homepage / Main Menu -->
+    <!-- Start Game / Home Screen -->
     <main id="homeMenu" class="overlay">
       <div class="home-card">
-        <div class="brand-badge">LOGISTICS &amp; SORTING SIM</div>
+        <div class="brand-badge">G0290 – NIGHT SHIFT</div>
         <h1 class="game-title">DELIVERY HUB</h1>
-        <p class="game-tagline">Sort incoming parcels. Assign routes safely. Keep the hub moving.</p>
+        <p class="game-tagline">2D Food Delivery Driving Simulation. Collect hot food from the Restaurant, dodge oncoming night traffic, and deliver to the Customer!</p>
 
         <nav class="menu-buttons" aria-label="Main Menu">
-          <button id="playButton" class="btn btn-primary" type="button">Play Game</button>
-          <button id="howToPlayButton" class="btn btn-secondary" type="button">How to Play</button>
+          <button id="playButton" class="btn btn-primary" type="button">Start Game</button>
+          <button id="howToPlayButton" class="btn btn-secondary" type="button">Vehicle Driving Guide</button>
           <button id="settingsButton" class="btn btn-secondary" type="button">Settings</button>
           <button id="exitButton" class="btn btn-danger" type="button">Exit</button>
         </nav>
       </div>
     </main>
 
-    <!-- How to Play Modal -->
-    <section id="howToPlayModal" class="overlay hidden" aria-label="How to Play">
+    <!-- Vehicle Driving Guide Modal -->
+    <section id="howToPlayModal" class="overlay hidden" aria-label="Vehicle Driving Guide">
       <div class="overlay-card">
-        <h2>How to Play</h2>
+        <h2>Vehicle Driving Guide</h2>
         <p>
-          Drag packages from the conveyor belt into the matching <strong>Delivery Route</strong>, or click a package and
-          press <kbd>1</kbd>–<kbd>6</kbd>.
+          Pick up food from the <strong>Restaurant Pickup Person</strong> (amber zone) and deliver it to the <strong>Customer Receiver</strong> (green zone) before the timer runs out.
         </p>
-        <div class="legend">
-          <div class="legend-item"><span class="dot std"></span><strong>STD</strong> → Route 1 (City)</div>
-          <div class="legend-item"><span class="dot frg"></span><strong>FRG</strong> → Route 2 (Fragile)</div>
-          <div class="legend-item"><span class="dot cld"></span><strong>CLD</strong> → Route 3 (Cold)</div>
-          <div class="legend-item"><span class="dot haz"></span><strong>HAZ</strong> → Route 4 (Hazmat)</div>
+        <div class="guide-grid">
+          <div class="guide-item"><kbd>W</kbd> / <kbd>▲</kbd> or <strong>GAS</strong>: Accelerate Bike</div>
+          <div class="guide-item"><kbd>S</kbd> / <kbd>▼</kbd> or <strong>BRAKE</strong>: Brake / Slow Down</div>
+          <div class="guide-item"><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd>: Steer &amp; Change Lanes</div>
+          <div class="guide-item"><strong>Warning:</strong> Hitting oncoming bikes or bicycles = Instant Game Over!</div>
         </div>
-        <p class="controls-hint">
-          Avoid misrouting, dropping packages off the belt, or letting Cold Chain parcels expire—keep
-          <strong>Safety</strong> above 0%!
-        </p>
-        <button id="closeHowToPlay" class="btn btn-primary" type="button">Back to Menu</button>
+        <button id="closeHowToPlay" class="btn btn-primary" type="button">Back to Home</button>
       </div>
     </section>
 
@@ -98,30 +84,27 @@
       <div class="overlay-card">
         <h2>Settings</h2>
         <div class="settings-list">
-          <label class="setting-row" for="difficultySelect">
-            <span>Shift Pace</span>
-            <select id="difficultySelect">
-              <option value="normal" selected>Normal</option>
-              <option value="rush">Rush Hour</option>
-            </select>
+          <label class="setting-row" for="soundToggle">
+            <span>Horror Soundtrack &amp; SFX</span>
+            <input id="soundToggle" type="checkbox" checked />
           </label>
-          <label class="setting-row" for="popupsToggle">
-            <span>Floating Score Popups</span>
-            <input id="popupsToggle" type="checkbox" checked />
+          <label class="setting-row" for="particlesToggle">
+            <span>Dust &amp; Headlight Effects</span>
+            <input id="particlesToggle" type="checkbox" checked />
           </label>
         </div>
         <button id="closeSettings" class="btn btn-primary" type="button">Save &amp; Back</button>
       </div>
     </section>
 
-    <!-- Win Screen -->
-    <section id="winModal" class="overlay hidden" aria-label="Shift Complete - You Win">
+    <!-- Level Complete Screen -->
+    <section id="levelCompleteModal" class="overlay hidden" aria-label="Level Complete">
       <div class="overlay-card">
-        <h2 style="color: #4ade80;">Shift Complete — You Win!</h2>
-        <p id="winSubtitle"></p>
+        <h2 style="color: #4ade80;">Level Complete!</h2>
+        <p id="levelCompleteSubtitle"></p>
         <div class="modal-actions">
-          <button id="winRestartBtn" class="btn btn-primary" type="button">Play Again</button>
-          <button id="winMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+          <button id="nextLevelBtn" class="btn btn-primary" type="button">Next Level</button>
+          <button id="levelMenuBtn" class="btn btn-secondary" type="button">Back to Home</button>
         </div>
       </div>
     </section>
@@ -132,26 +115,34 @@
         <h2 style="color: #fb7185;">Game Over</h2>
         <p id="gameOverSubtitle"></p>
         <div class="modal-actions">
-          <button id="gameOverRestartBtn" class="btn btn-primary" type="button">Restart Shift</button>
-          <button id="gameOverMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+          <button id="gameOverRestartBtn" class="btn btn-primary" type="button">Restart</button>
+          <button id="gameOverMenuBtn" class="btn btn-secondary" type="button">Back to Home</button>
         </div>
       </div>
     </section>
 
-    <!-- Exit Modal -->
-    <section id="statusModal" class="overlay hidden" aria-label="Shift Status">
+    <!-- Final Victory Screen -->
+    <section id="victoryModal" class="overlay hidden" aria-label="Final Victory">
       <div class="overlay-card">
-        <h2 id="statusTitle">Shift Ended</h2>
-        <p id="statusSubtitle"></p>
+        <h2 style="color: #fbbf24;">Final Victory!</h2>
+        <p id="victorySubtitle"></p>
         <div class="modal-actions">
-          <button id="statusPrimaryBtn" class="btn btn-primary" type="button">Play Again</button>
-          <button id="statusMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+          <button id="victoryRestartBtn" class="btn btn-primary" type="button">Play Again</button>
+          <button id="victoryMenuBtn" class="btn btn-secondary" type="button">Back to Home</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Exit Screen -->
+    <section id="exitModal" class="overlay hidden" aria-label="Exit">
+      <div class="overlay-card">
+        <h2>Thanks for Playing!</h2>
+        <p>Your night delivery shift is complete. You can close this tab or return to the home screen.</p>
+        <button id="exitMenuBtn" class="btn btn-primary" type="button">Back to Home</button>
       </div>
     </section>
   </div>
 
   <script src="game.js"></script>
 </body>
-
 </html>
