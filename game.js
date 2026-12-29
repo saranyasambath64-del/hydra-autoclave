@@ -31,6 +31,8 @@
     { id: "FRG", name: "Fragile Care", dest: "Glassworks", color: "#f59e0b", routeIndex: 1, maxAge: 16, penalty: 25 },
     { id: "CLD", name: "Cold Chain", dest: "BioLab", color: "#22d3ee", routeIndex: 2, maxAge: 11, penalty: 20 },
     { id: "HAZ", name: "Hazmat Bay", dest: "ChemPort", color: "#fb7185", routeIndex: 3, maxAge: 15, penalty: 30 },
+    { id: "SEA", name: "Sea Freight", dest: "Harbor", color: "#4ade80", routeIndex: 4, maxAge: 17, penalty: 18 },
+    { id: "AIR", name: "Air Priority", dest: "Airport", color: "#c084fc", routeIndex: 5, maxAge: 13, penalty: 22 },
   ];
 
   const state = {
@@ -90,9 +92,9 @@
     state.belt.h = Math.min(82, Math.max(60, h * 0.14));
     state.belt.y = Math.max(82, h * 0.24);
 
-    // 4 Delivery Route Bays along the bottom half
-    const cols = w < 640 ? 2 : 4;
-    const rows = w < 640 ? 2 : 1;
+    // 6 Delivery Route Bays along the bottom half
+    const cols = w < 640 ? 2 : 3;
+    const rows = Math.ceil(PACKAGE_TYPES.length / cols);
     const gap = 14;
     const marginX = 24;
     const topY = state.belt.y + state.belt.h + 36;
@@ -782,7 +784,7 @@
     state.keys.add(e.code);
     if (!state.running) return;
     const keyNum = Number(e.key);
-    if (keyNum >= 1 && keyNum <= 4) {
+    if (keyNum >= 1 && keyNum <= PACKAGE_TYPES.length) {
       const targetPkg = state.selectedPkg || state.packages[0];
       const route = state.routes[keyNum - 1];
       if (targetPkg && route) {
