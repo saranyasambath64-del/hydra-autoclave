@@ -272,8 +272,136 @@
     }
   }
 
+  function drawWarehouseEnvironment() {
+    const w = state.width;
+    const h = state.height;
+
+    // Warm warehouse floor with subtle tile grid
+    ctx.fillStyle = "#162032";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+    ctx.lineWidth = 1;
+    const tile = 48;
+    for (let x = 0; x < w; x += tile) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = 0; y < h; y += tile) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    // Road background at the bottom
+    const roadH = Math.min(72, Math.max(48, h * 0.11));
+    const roadY = h - roadH;
+    ctx.fillStyle = "#1f2937";
+    ctx.fillRect(0, roadY, w, roadH);
+
+    // Sidewalk / loading dock curb
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(0, roadY - 6, w, 6);
+
+    // Dashed yellow road center line
+    ctx.save();
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([22, 16]);
+    ctx.beginPath();
+    ctx.moveTo(0, roadY + roadH / 2);
+    ctx.lineTo(w, roadY + roadH / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Package Storage Areas (top-left and top-right racks)
+    const rackW = Math.min(130, w * 0.22);
+    const rackH = 44;
+    const rackY = Math.max(18, state.belt.y - rackH - 14);
+    const racks = [
+      { x: 24, label: "STORAGE A", boxes: ["#38bdf8", "#f59e0b", "#22d3ee"] },
+      { x: w - rackW - 24, label: "STORAGE B", boxes: ["#fb7185", "#38bdf8", "#4ade80"] },
+    ];
+    for (const rack of racks) {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.roundRect(rack.x, rackY, rackW, rackH, 8);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#475569";
+      ctx.stroke();
+
+      // Stored colorful boxes on rack
+      rack.boxes.forEach((col, i) => {
+        const bx = rack.x + 10 + i * 24;
+        const by = rackY + 8;
+        ctx.fillStyle = col;
+        ctx.fillRect(bx, by, 18, 16);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, by, 18, 16);
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(rack.label, rack.x + rackW / 2, rackY + rackH - 7);
+    }
+
+    // Sorting Desks between conveyor belt and route bays
+    const deskY = state.belt.y + state.belt.h + 8;
+    const deskW = Math.min(110, w * 0.2);
+    const deskPositions = [w * 0.22 - deskW / 2, w * 0.5 - deskW / 2, w * 0.78 - deskW / 2];
+    for (const dx of deskPositions) {
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.roundRect(dx, deskY, deskW, 20, 5);
+      ctx.fill();
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Scanner pad on desk
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(dx + deskW / 2 - 10, deskY + 5, 20, 10);
+    }
+  }
+
+  function drawDeliveryVehicle(r) {
+    const vx = r.x + r.w / 2 - 26;
+    const vy = r.y + r.h - 62;
+    if (vy < r.y + 52) return;
+
+    // Cargo body
+    ctx.fillStyle = r.type.color;
+    ctx.beginPath();
+    ctx.roundRect(vx, vy, 36, 22, 4);
+    ctx.fill();
+
+    // Cab
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.roundRect(vx + 36, vy + 4, 16, 18, 3);
+    ctx.fill();
+
+    // Windshield
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(vx + 42, vy + 7, 8, 8);
+
+    // Wheels
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(vx + 10, vy + 23, 5, 0, Math.PI * 2);
+    ctx.arc(vx + 42, vy + 23, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, state.width, state.height);
+    drawWarehouseEnvironment();
 
     // Conveyor Belt
     const { x: bx, y: by, w: bw, h: bh } = state.belt;
@@ -331,6 +459,8 @@
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "600 12px system-ui, sans-serif";
       ctx.fillText(`Accepts: ${r.type.id}`, r.x + r.w / 2, r.y + 46);
+
+      drawDeliveryVehicle(r);
 
       // Van Load Bar
       const barW = Math.min(140, r.w - 32);
