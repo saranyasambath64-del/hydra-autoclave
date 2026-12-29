@@ -52,6 +52,18 @@
     selectedPkg: null,
     pointerPos: { x: 0, y: 0 },
     belt: { x: 0, y: 0, w: 0, h: 76 },
+    keys: new Set(),
+    player: {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      speed: 260,
+      facing: 1,
+      walkPhase: 0,
+      moving: false,
+      carrying: null,
+    },
   };
 
   function resizeCanvas() {
@@ -88,6 +100,13 @@
     const bayH = (availH - gap * (rows - 1)) / rows;
 
     const existingLoads = state.routes.map((r) => r.load || 0);
+    if (state.player.x === 0 && state.player.y === 0) {
+      state.player.x = w / 2;
+      state.player.y = state.belt.y + state.belt.h + 28;
+    } else {
+      state.player.x = Math.max(24, Math.min(w - 24, state.player.x));
+      state.player.y = Math.max(24, Math.min(h - 24, state.player.y));
+    }
     state.routes = PACKAGE_TYPES.map((type, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
@@ -172,6 +191,12 @@
     state.draggedPkg = null;
     state.selectedPkg = null;
     state.spawnTimer = 0;
+    state.player.x = state.width / 2;
+    state.player.y = state.belt.y + state.belt.h + 28;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.carrying = null;
+    state.player.walkPhase = 0;
     for (const r of state.routes) {
       r.load = 0;
       r.flash = 0;
@@ -223,6 +248,61 @@
 
   function update(dt) {
     if (!state.running) return;
+
+    // Smooth player character movement
+    let ix = 0;
+    let iy = 0;
+    if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) ix -= 1;
+    if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) ix += 1;
+    if (state.keys.has("ArrowUp") || state.keys.has("KeyW")) iy -= 1;
+    if (state.keys.has("ArrowDown") || state.keys.has("KeyS")) iy += 1;
+
+    const len = Math.hypot(ix, iy);
+    if (len > 0) {
+      ix /= len;
+      iy /= len;
+      if (ix !== 0) state.player.facing = ix > 0 ? 1 : -1;
+    }
+
+    const targetVx = ix * state.player.speed;
+    const targetVy = iy * state.player.speed;
+    const accel = Math.min(1, dt * 14);
+    state.player.vx += (targetVx - state.player.vx) * accel;
+    state.player.vy += (targetVy - state.player.vy) * accel;
+
+    state.player.x = Math.max(22, Math.min(state.width - 22, state.player.x + state.player.vx * dt));
+    state.player.y = Math.max(22, Math.min(state.height - 22, state.player.y + state.player.vy * dt));
+
+    const speedMag = Math.hypot(state.player.vx, state.player.vy);
+    state.player.moving = speedMag > 15;
+    if (state.player.moving) {
+      state.player.walkPhase += dt * (speedMag * 0.055);
+    } else {
+      state.player.walkPhase = 0;
+    }
+
+    // Player picks up package on contact if hands are free
+    if (!state.player.carrying) {
+      for (let i = state.packages.length - 1; i >= 0; i--) {
+        const pkg = state.packages[i];
+        if (!pkg.dragging && Math.hypot(state.player.x - (pkg.x + pkg.size / 2), state.player.y - (pkg.y + pkg.size / 2)) < 34) {
+          state.player.carrying = pkg;
+          state.packages.splice(i, 1);
+          if (state.selectedPkg === pkg) state.selectedPkg = null;
+          addPopup(state.player.x, state.player.y - 28, "Picked up!", pkg.type.color);
+          break;
+        }
+      }
+    } else {
+      // Player delivers carried package when walking into a route bay
+      for (const r of state.routes) {
+        if (state.player.x >= r.x && state.player.x <= r.x + r.w && state.player.y >= r.y && state.player.y <= r.y + r.h) {
+          assignPackageToRoute(state.player.carrying, r);
+          state.player.carrying = null;
+          break;
+        }
+      }
+    }
 
     const paceMult = difficultySelect.value === "rush" ? 1.35 : 1;
     const beltSpeed = (48 + (state.level - 1) * 10) * paceMult;
@@ -399,6 +479,78 @@
     ctx.fill();
   }
 
+  function drawPlayer() {
+    const p = state.player;
+    const swing = p.moving ? Math.sin(p.walkPhase) * 6 : 0;
+    const bob = p.moving ? Math.abs(Math.cos(p.walkPhase)) * 2.5 : 0;
+
+    ctx.save();
+    ctx.translate(p.x, p.y - bob);
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, 18 + bob, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated Legs
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4, 8);
+    ctx.lineTo(-4 - swing * 0.6, 17);
+    ctx.moveTo(4, 8);
+    ctx.lineTo(4 + swing * 0.6, 17);
+    ctx.stroke();
+
+    // Hi-Vis Vest Body
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.roundRect(-10, -8, 20, 18, 5);
+    ctx.fill();
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(-9, -1, 18, 3);
+
+    // Animated Arms
+    ctx.strokeStyle = "#fcd34d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(-14, 5 + swing * 0.5);
+    ctx.moveTo(10, -4);
+    ctx.lineTo(14, 5 - swing * 0.5);
+    ctx.stroke();
+
+    // Head & Cap
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(0, -14, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(0, -16, 8, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(p.facing > 0 ? 0 : -10, -17, 10, 3);
+
+    // Carried Package
+    if (p.carrying) {
+      ctx.fillStyle = p.carrying.type.color;
+      ctx.fillRect(-10, -34, 20, 16);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-10, -34, 20, 16);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.carrying.type.id, 0, -26);
+    }
+
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, state.width, state.height);
     drawWarehouseEnvironment();
@@ -518,6 +670,8 @@
       ctx.fillText(p.text, p.x, p.y);
       ctx.globalAlpha = 1;
     }
+
+    drawPlayer();
   }
 
   function loop(now) {
@@ -587,6 +741,7 @@
   });
 
   window.addEventListener("keydown", (e) => {
+    state.keys.add(e.code);
     if (!state.running) return;
     const keyNum = Number(e.key);
     if (keyNum >= 1 && keyNum <= 4) {
@@ -596,6 +751,10 @@
         assignPackageToRoute(targetPkg, route);
       }
     }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    state.keys.delete(e.code);
   });
 
   playButton.addEventListener("click", startGame);
