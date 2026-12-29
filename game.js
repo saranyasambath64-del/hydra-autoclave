@@ -187,10 +187,11 @@
     // Delivery Route Bays along the bottom half (2 in Level 1 tutorial, 6 in Level 2+)
     const cols = activeTypes.length <= 2 ? 2 : w < 640 ? 2 : 3;
     const rows = Math.ceil(activeTypes.length / cols);
-    const gap = 14;
-    const marginX = 24;
-    const topY = state.belt.y + state.belt.h + 36;
-    const availH = Math.max(140, h - topY - 24);
+    const gap = 12;
+    const marginX = 20;
+    const topY = state.belt.y + state.belt.h + 46;
+    const bottomPad = w < 640 ? 108 : 82;
+    const availH = Math.max(120, h - topY - bottomPad);
     const bayW = (w - marginX * 2 - gap * (cols - 1)) / cols;
     const bayH = (availH - gap * (rows - 1)) / rows;
 
