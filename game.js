@@ -141,7 +141,11 @@
 
   function spawnPackage() {
     const activeTypes = getActiveTypes();
-    const type = activeTypes[Math.floor(Math.random() * activeTypes.length)];
+    let type = activeTypes[Math.floor(Math.random() * activeTypes.length)];
+    // Level 2+ competing hazard pattern: higher chance of CLD (short timer) and HAZ (high penalty)
+    if (state.level >= 2 && Math.random() < 0.42) {
+      type = Math.random() < 0.5 ? PACKAGE_TYPES[2] : PACKAGE_TYPES[3];
+    }
     const size = Math.min(54, Math.max(44, state.belt.h * 0.68));
     state.packages.push({
       id: Math.random().toString(36).slice(2),
@@ -351,9 +355,10 @@
     const beltSpeed = (48 + (state.level - 1) * 10) * paceMult;
     state.beltOffset = (state.beltOffset + beltSpeed * dt) % 32;
 
-    const spawnInterval = Math.max(1.1, 2.6 - (state.level - 1) * 0.18);
+    const spawnInterval = Math.max(0.85, 2.5 - (state.level - 1) * 0.25);
+    const maxPackages = state.level === 1 ? 6 : 10;
     state.spawnTimer += dt;
-    if (state.spawnTimer >= spawnInterval && state.packages.length < 8) {
+    if (state.spawnTimer >= spawnInterval && state.packages.length < maxPackages) {
       state.spawnTimer = 0;
       spawnPackage();
     }
@@ -628,7 +633,7 @@
     ctx.clearRect(0, 0, state.width, state.height);
     drawWarehouseEnvironment();
 
-    // Level 1 Tutorial Banner
+    // Level 1 Tutorial Banner / Level 2+ Hazard Alert
     if (state.running && state.level === 1) {
       ctx.save();
       ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
@@ -641,6 +646,21 @@
       ctx.textBaseline = "middle";
       ctx.fillText("TUTORIAL (Level 1): Match STD → Metro & FRG → Glassworks! Drag, click, or press 1–2", state.width / 2, state.belt.y - 21);
       ctx.restore();
+    } else if (state.running && state.level >= 2) {
+      const hasHazard = state.packages.some((p) => p.type.id === "HAZ" || p.type.id === "CLD");
+      if (hasHazard) {
+        ctx.save();
+        ctx.fillStyle = "rgba(127, 29, 29, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(state.width / 2 - 190, state.belt.y - 34, 380, 26, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fecdd3";
+        ctx.font = "bold 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⚠ HAZARD SURGE: Prioritize CLD Timers & Route HAZ Safely!", state.width / 2, state.belt.y - 21);
+        ctx.restore();
+      }
     }
 
     // Conveyor Belt
