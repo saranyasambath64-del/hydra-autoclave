@@ -114,7 +114,31 @@
       </div>
     </section>
 
-    <!-- Game Over / Exit Modal -->
+    <!-- Win Screen -->
+    <section id="winModal" class="overlay hidden" aria-label="Shift Complete - You Win">
+      <div class="overlay-card">
+        <h2 style="color: #4ade80;">Shift Complete — You Win!</h2>
+        <p id="winSubtitle"></p>
+        <div class="modal-actions">
+          <button id="winRestartBtn" class="btn btn-primary" type="button">Play Again</button>
+          <button id="winMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="gameOverModal" class="overlay hidden" aria-label="Game Over">
+      <div class="overlay-card">
+        <h2 style="color: #fb7185;">Game Over</h2>
+        <p id="gameOverSubtitle"></p>
+        <div class="modal-actions">
+          <button id="gameOverRestartBtn" class="btn btn-primary" type="button">Restart Shift</button>
+          <button id="gameOverMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exit Modal -->
     <section id="statusModal" class="overlay hidden" aria-label="Shift Status">
       <div class="overlay-card">
         <h2 id="statusTitle">Shift Ended</h2>

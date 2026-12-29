@@ -17,6 +17,14 @@
   const statusModal = document.getElementById("statusModal");
   const statusTitle = document.getElementById("statusTitle");
   const statusSubtitle = document.getElementById("statusSubtitle");
+  const winModal = document.getElementById("winModal");
+  const winSubtitle = document.getElementById("winSubtitle");
+  const winRestartBtn = document.getElementById("winRestartBtn");
+  const winMenuBtn = document.getElementById("winMenuBtn");
+  const gameOverModal = document.getElementById("gameOverModal");
+  const gameOverSubtitle = document.getElementById("gameOverSubtitle");
+  const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
+  const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 
   const playButton = document.getElementById("playButton");
   const howToPlayButton = document.getElementById("howToPlayButton");
@@ -328,6 +336,8 @@
     howToPlayModal.classList.add("hidden");
     settingsModal.classList.add("hidden");
     statusModal.classList.add("hidden");
+    winModal.classList.add("hidden");
+    gameOverModal.classList.add("hidden");
     hud.classList.remove("hidden");
     touchControls.classList.remove("hidden");
     startBgm();
@@ -341,17 +351,23 @@
     howToPlayModal.classList.add("hidden");
     settingsModal.classList.add("hidden");
     statusModal.classList.add("hidden");
+    winModal.classList.add("hidden");
+    gameOverModal.classList.add("hidden");
     homeMenu.classList.remove("hidden");
   }
 
-  function endGame(reason = "Shift Ended") {
+  function endGame(won = false) {
     state.running = false;
     stopBgm();
-    statusTitle.textContent = reason;
-    statusSubtitle.innerHTML = `You sorted <strong>${state.sorted}</strong> packages safely with a final score of <strong>${state.score}</strong>.`;
-    statusPrimaryBtn.textContent = "Play Again";
-    statusPrimaryBtn.classList.remove("hidden");
-    statusModal.classList.remove("hidden");
+    const summary = `Final Score: <strong>${state.score}</strong><br/>Completed Deliveries: <strong>${state.sorted}</strong>`;
+    if (won) {
+      playLevelCompleteSound();
+      winSubtitle.innerHTML = summary;
+      winModal.classList.remove("hidden");
+    } else {
+      gameOverSubtitle.innerHTML = summary;
+      gameOverModal.classList.remove("hidden");
+    }
   }
 
   function updateHud() {
@@ -375,7 +391,7 @@
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;
       updateHud();
-      endGame("Time's Up!");
+      endGame(state.safety > 0);
       return;
     }
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
@@ -1085,6 +1101,10 @@
 
   statusPrimaryBtn.addEventListener("click", startGame);
   statusMenuBtn.addEventListener("click", showHomeMenu);
+  winRestartBtn.addEventListener("click", startGame);
+  winMenuBtn.addEventListener("click", showHomeMenu);
+  gameOverRestartBtn.addEventListener("click", startGame);
+  gameOverMenuBtn.addEventListener("click", showHomeMenu);
   window.addEventListener("resize", resizeCanvas);
 
   resizeCanvas();
