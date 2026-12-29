@@ -186,8 +186,9 @@
     } else {
       route.flash = -0.45;
       route.shake = 0.35;
+      state.score = Math.max(0, state.score - 50);
       state.effects.push({ x: route.x + route.w / 2, y: route.y + route.h / 2, r: 16, maxR: 70, color: "#fb7185", life: 1 });
-      applySafetyHit(pkg.type.penalty, route.x + route.w / 2, route.y + 24, "✕ Misrouted!");
+      applySafetyHit(pkg.type.penalty, route.x + route.w / 2, route.y + 24, "✕ Misrouted! -50 pts");
     }
     updateHud();
   }
