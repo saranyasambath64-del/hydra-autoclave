@@ -27,10 +27,10 @@
   const popupsToggle = document.getElementById("popupsToggle");
 
   const PACKAGE_TYPES = [
-    { id: "STD", name: "City Express", color: "#38bdf8", routeIndex: 0, maxAge: 18, penalty: 15 },
-    { id: "FRG", name: "Fragile Care", color: "#f59e0b", routeIndex: 1, maxAge: 16, penalty: 25 },
-    { id: "CLD", name: "Cold Chain", color: "#22d3ee", routeIndex: 2, maxAge: 11, penalty: 20 },
-    { id: "HAZ", name: "Hazmat Bay", color: "#fb7185", routeIndex: 3, maxAge: 15, penalty: 30 },
+    { id: "STD", name: "City Express", dest: "Metro", color: "#38bdf8", routeIndex: 0, maxAge: 18, penalty: 15 },
+    { id: "FRG", name: "Fragile Care", dest: "Glassworks", color: "#f59e0b", routeIndex: 1, maxAge: 16, penalty: 25 },
+    { id: "CLD", name: "Cold Chain", dest: "BioLab", color: "#22d3ee", routeIndex: 2, maxAge: 11, penalty: 20 },
+    { id: "HAZ", name: "Hazmat Bay", dest: "ChemPort", color: "#fb7185", routeIndex: 3, maxAge: 15, penalty: 30 },
   ];
 
   const state = {
@@ -127,7 +127,7 @@
 
   function spawnPackage() {
     const type = PACKAGE_TYPES[Math.floor(Math.random() * PACKAGE_TYPES.length)];
-    const size = Math.min(46, Math.max(36, state.belt.h * 0.62));
+    const size = Math.min(54, Math.max(44, state.belt.h * 0.68));
     state.packages.push({
       id: Math.random().toString(36).slice(2),
       type,
@@ -607,10 +607,10 @@
       ctx.textAlign = "center";
       ctx.fillText(`ROUTE ${r.key}: ${r.type.name.toUpperCase()}`, r.x + r.w / 2, r.y + 26);
 
-      // Accepted Package Tag
+      // Accepted Package Tag & Destination
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText(`Accepts: ${r.type.id}`, r.x + r.w / 2, r.y + 46);
+      ctx.fillText(`${r.type.id} → ${r.type.dest}`, r.x + r.w / 2, r.y + 46);
 
       drawDeliveryVehicle(r);
 
@@ -642,15 +642,24 @@
       ctx.roundRect(pkg.x, pkg.y, pkg.size, pkg.size, 8);
       ctx.fill();
 
+      // Packing tape stripe
+      ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.fillRect(pkg.x + pkg.size * 0.38, pkg.y + 2, pkg.size * 0.24, pkg.size - 10);
+
       ctx.lineWidth = isSelected ? 3.5 : 2;
       ctx.strokeStyle = isSelected ? "#ffffff" : "#0f172a";
       ctx.stroke();
 
+      // Label
       ctx.fillStyle = "#0f172a";
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(pkg.type.id, pkg.x + pkg.size / 2, pkg.y + pkg.size / 2);
+      ctx.fillText(pkg.type.id, pkg.x + pkg.size / 2, pkg.y + pkg.size * 0.36);
+
+      // Destination name
+      ctx.font = "700 9px system-ui, sans-serif";
+      ctx.fillText(pkg.type.dest, pkg.x + pkg.size / 2, pkg.y + pkg.size * 0.64);
 
       // Urgency bar
       const lifeRatio = Math.max(0, 1 - pkg.age / pkg.type.maxAge);
