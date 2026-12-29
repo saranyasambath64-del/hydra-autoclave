@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delivery Hub — Package Sorting Simulation</title>
+  <title>DELIVERY HUB — Package Sorting Simulation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-container">
     <canvas id="gameCanvas" aria-label="Delivery Hub Sorting Simulation Canvas"></canvas>
 
-    <header id="hud" aria-live="polite">
+    <header id="hud" class="hidden" aria-live="polite">
       <div class="hud-pill">
         <span class="hud-label">Score</span>
         <span id="scoreValue" class="hud-value">0</span>
@@ -29,11 +29,28 @@
       </div>
     </header>
 
-    <div id="overlay" class="overlay">
+    <!-- Homepage / Main Menu -->
+    <main id="homeMenu" class="overlay">
+      <div class="home-card">
+        <div class="brand-badge">LOGISTICS &amp; SORTING SIM</div>
+        <h1 class="game-title">DELIVERY HUB</h1>
+        <p class="game-tagline">Sort incoming parcels. Assign routes safely. Keep the hub moving.</p>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="playButton" class="btn btn-primary" type="button">Play Game</button>
+          <button id="howToPlayButton" class="btn btn-secondary" type="button">How to Play</button>
+          <button id="settingsButton" class="btn btn-secondary" type="button">Settings</button>
+          <button id="exitButton" class="btn btn-danger" type="button">Exit</button>
+        </nav>
+      </div>
+    </main>
+
+    <!-- How to Play Modal -->
+    <section id="howToPlayModal" class="overlay hidden" aria-label="How to Play">
       <div class="overlay-card">
-        <h1 id="overlayTitle">Delivery Hub</h1>
-        <p id="overlaySubtitle">
-          Sort incoming packages from the conveyor belt into the correct <strong>Delivery Routes</strong> safely.
+        <h2>How to Play</h2>
+        <p>
+          Drag packages from the conveyor belt into the matching <strong>Delivery Route</strong>, or click a package and press <kbd>1</kbd>–<kbd>4</kbd>.
         </p>
         <div class="legend">
           <div class="legend-item"><span class="dot std"></span><strong>STD</strong> → Route 1 (City)</div>
@@ -42,11 +59,44 @@
           <div class="legend-item"><span class="dot haz"></span><strong>HAZ</strong> → Route 4 (Hazmat)</div>
         </div>
         <p class="controls-hint">
-          Drag &amp; drop packages to routes, or click a package and press <kbd>1</kbd>–<kbd>4</kbd>
+          Avoid misrouting, dropping packages off the belt, or letting Cold Chain parcels expire—keep <strong>Safety</strong> above 0%!
         </p>
-        <button id="startButton" type="button">Start Shift</button>
+        <button id="closeHowToPlay" class="btn btn-primary" type="button">Back to Menu</button>
       </div>
-    </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section id="settingsModal" class="overlay hidden" aria-label="Settings">
+      <div class="overlay-card">
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row" for="difficultySelect">
+            <span>Shift Pace</span>
+            <select id="difficultySelect">
+              <option value="normal" selected>Normal</option>
+              <option value="rush">Rush Hour</option>
+            </select>
+          </label>
+          <label class="setting-row" for="popupsToggle">
+            <span>Floating Score Popups</span>
+            <input id="popupsToggle" type="checkbox" checked />
+          </label>
+        </div>
+        <button id="closeSettings" class="btn btn-primary" type="button">Save &amp; Back</button>
+      </div>
+    </section>
+
+    <!-- Game Over / Exit Modal -->
+    <section id="statusModal" class="overlay hidden" aria-label="Shift Status">
+      <div class="overlay-card">
+        <h2 id="statusTitle">Shift Ended</h2>
+        <p id="statusSubtitle"></p>
+        <div class="modal-actions">
+          <button id="statusPrimaryBtn" class="btn btn-primary" type="button">Play Again</button>
+          <button id="statusMenuBtn" class="btn btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="game.js"></script>

@@ -2,14 +2,29 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
+  const hud = document.getElementById("hud");
   const scoreEl = document.getElementById("scoreValue");
   const sortedEl = document.getElementById("sortedValue");
   const safetyEl = document.getElementById("safetyValue");
   const levelEl = document.getElementById("levelValue");
-  const overlay = document.getElementById("overlay");
-  const overlayTitle = document.getElementById("overlayTitle");
-  const overlaySubtitle = document.getElementById("overlaySubtitle");
-  const startButton = document.getElementById("startButton");
+
+  const homeMenu = document.getElementById("homeMenu");
+  const howToPlayModal = document.getElementById("howToPlayModal");
+  const settingsModal = document.getElementById("settingsModal");
+  const statusModal = document.getElementById("statusModal");
+  const statusTitle = document.getElementById("statusTitle");
+  const statusSubtitle = document.getElementById("statusSubtitle");
+
+  const playButton = document.getElementById("playButton");
+  const howToPlayButton = document.getElementById("howToPlayButton");
+  const settingsButton = document.getElementById("settingsButton");
+  const exitButton = document.getElementById("exitButton");
+  const closeHowToPlay = document.getElementById("closeHowToPlay");
+  const closeSettings = document.getElementById("closeSettings");
+  const statusPrimaryBtn = document.getElementById("statusPrimaryBtn");
+  const statusMenuBtn = document.getElementById("statusMenuBtn");
+  const difficultySelect = document.getElementById("difficultySelect");
+  const popupsToggle = document.getElementById("popupsToggle");
 
   const PACKAGE_TYPES = [
     { id: "STD", name: "City Express", color: "#38bdf8", routeIndex: 0, maxAge: 18, penalty: 15 },
@@ -106,6 +121,7 @@
   }
 
   function addPopup(x, y, text, color) {
+    if (!popupsToggle.checked) return;
     state.popups.push({ x, y, text, color, life: 1.0 });
   }
 
@@ -168,15 +184,29 @@
     resetGame();
     state.running = true;
     state.lastTime = performance.now();
-    overlay.classList.add("hidden");
+    homeMenu.classList.add("hidden");
+    howToPlayModal.classList.add("hidden");
+    settingsModal.classList.add("hidden");
+    statusModal.classList.add("hidden");
+    hud.classList.remove("hidden");
+  }
+
+  function showHomeMenu() {
+    state.running = false;
+    hud.classList.add("hidden");
+    howToPlayModal.classList.add("hidden");
+    settingsModal.classList.add("hidden");
+    statusModal.classList.add("hidden");
+    homeMenu.classList.remove("hidden");
   }
 
   function endGame() {
     state.running = false;
-    overlayTitle.textContent = "Shift Ended";
-    overlaySubtitle.innerHTML = `You sorted <strong>${state.sorted}</strong> packages safely with a final score of <strong>${state.score}</strong>.`;
-    startButton.textContent = "Start New Shift";
-    overlay.classList.remove("hidden");
+    statusTitle.textContent = "Shift Ended";
+    statusSubtitle.innerHTML = `You sorted <strong>${state.sorted}</strong> packages safely with a final score of <strong>${state.score}</strong>.`;
+    statusPrimaryBtn.textContent = "Play Again";
+    statusPrimaryBtn.classList.remove("hidden");
+    statusModal.classList.remove("hidden");
   }
 
   function updateHud() {
@@ -194,7 +224,8 @@
   function update(dt) {
     if (!state.running) return;
 
-    const beltSpeed = 48 + (state.level - 1) * 10;
+    const paceMult = difficultySelect.value === "rush" ? 1.35 : 1;
+    const beltSpeed = (48 + (state.level - 1) * 10) * paceMult;
     state.beltOffset = (state.beltOffset + beltSpeed * dt) % 32;
 
     const spawnInterval = Math.max(1.1, 2.6 - (state.level - 1) * 0.18);
@@ -437,7 +468,29 @@
     }
   });
 
-  startButton.addEventListener("click", startGame);
+  playButton.addEventListener("click", startGame);
+  howToPlayButton.addEventListener("click", () => {
+    homeMenu.classList.add("hidden");
+    howToPlayModal.classList.remove("hidden");
+  });
+  closeHowToPlay.addEventListener("click", showHomeMenu);
+
+  settingsButton.addEventListener("click", () => {
+    homeMenu.classList.add("hidden");
+    settingsModal.classList.remove("hidden");
+  });
+  closeSettings.addEventListener("click", showHomeMenu);
+
+  exitButton.addEventListener("click", () => {
+    homeMenu.classList.add("hidden");
+    statusTitle.textContent = "Thanks for Playing!";
+    statusSubtitle.textContent = "Your shift is complete. You can close this browser tab or return to the main menu.";
+    statusPrimaryBtn.classList.add("hidden");
+    statusModal.classList.remove("hidden");
+  });
+
+  statusPrimaryBtn.addEventListener("click", startGame);
+  statusMenuBtn.addEventListener("click", showHomeMenu);
   window.addEventListener("resize", resizeCanvas);
 
   resizeCanvas();
