@@ -75,6 +75,79 @@
     },
   };
 
+  // Web Audio API Synthesizer for Background Music & SFX
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", vol = 0.12, delay = 0) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playSelectSound() {
+    ensureAudio();
+    playTone(520, 0.07, "triangle", 0.1);
+  }
+
+  function playSuccessSound() {
+    ensureAudio();
+    playTone(587.33, 0.1, "sine", 0.12, 0);
+    playTone(880, 0.14, "sine", 0.12, 0.07);
+  }
+
+  function playErrorSound() {
+    ensureAudio();
+    playTone(180, 0.18, "sawtooth", 0.12, 0);
+    playTone(140, 0.22, "sawtooth", 0.1, 0.09);
+  }
+
+  function playLevelCompleteSound() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, 0.16, "triangle", 0.13, i * 0.09);
+    });
+  }
+
+  function startBgm() {
+    ensureAudio();
+    if (bgmTimer) return;
+    const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 392.0];
+    bgmTimer = setInterval(() => {
+      if (!state.running) return;
+      const freq = notes[bgmStep % notes.length];
+      playTone(freq, 0.22, "sine", 0.035);
+      bgmStep += 1;
+    }, 320);
+  }
+
+  function stopBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
     state.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -166,6 +239,7 @@
   }
 
   function applySafetyHit(amount, x, y, reason) {
+    playErrorSound();
     state.safety = Math.max(0, state.safety - amount);
     addPopup(x, y, `-${amount}% ${reason}`, "#fb7185");
     updateHud();
@@ -181,6 +255,7 @@
     if (state.draggedPkg === pkg) state.draggedPkg = null;
 
     if (pkg.type.routeIndex === route.index) {
+      playSuccessSound();
       route.load += 1;
       route.flash = 0.45;
       const bonus = 100 + state.level * 15;
@@ -199,6 +274,7 @@
       const prevLevel = state.level;
       state.level = state.sorted < 6 ? 1 : 2 + Math.floor((state.sorted - 6) / 10);
       if (prevLevel === 1 && state.level === 2) {
+        playLevelCompleteSound();
         layoutWorld();
         addPopup(state.width / 2, state.belt.y - 16, "Level 2! All 6 Routes Unlocked!", "#fbbf24");
       }
@@ -254,10 +330,12 @@
     statusModal.classList.add("hidden");
     hud.classList.remove("hidden");
     touchControls.classList.remove("hidden");
+    startBgm();
   }
 
   function showHomeMenu() {
     state.running = false;
+    stopBgm();
     hud.classList.add("hidden");
     touchControls.classList.add("hidden");
     howToPlayModal.classList.add("hidden");
@@ -268,6 +346,7 @@
 
   function endGame(reason = "Shift Ended") {
     state.running = false;
+    stopBgm();
     statusTitle.textContent = reason;
     statusSubtitle.innerHTML = `You sorted <strong>${state.sorted}</strong> packages safely with a final score of <strong>${state.score}</strong>.`;
     statusPrimaryBtn.textContent = "Play Again";
@@ -370,6 +449,7 @@
           state.player.carrying = pkg;
           state.packages.splice(i, 1);
           if (state.selectedPkg === pkg) state.selectedPkg = null;
+          playSelectSound();
           addPopup(state.player.x, state.player.y - 28, "Picked up!", pkg.type.color);
           break;
         }
@@ -884,6 +964,7 @@
         state.draggedPkg = pkg;
         state.selectedPkg = pkg;
         pkg.dragging = true;
+        playSelectSound();
         return;
       }
     }
