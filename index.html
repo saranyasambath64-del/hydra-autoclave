@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delivery Hub — 2D Logistics Game</title>
+  <title>Delivery Hub — Package Sorting Simulation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-container">
-    <canvas id="gameCanvas" aria-label="Delivery Hub 2D Game Canvas"></canvas>
+    <canvas id="gameCanvas" aria-label="Delivery Hub Sorting Simulation Canvas"></canvas>
 
     <header id="hud" aria-live="polite">
       <div class="hud-pill">
@@ -16,12 +16,16 @@
         <span id="scoreValue" class="hud-value">0</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">Delivered</span>
-        <span id="deliveredValue" class="hud-value">0</span>
+        <span class="hud-label">Sorted</span>
+        <span id="sortedValue" class="hud-value">0</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">Time</span>
-        <span id="timeValue" class="hud-value">60s</span>
+        <span class="hud-label">Safety</span>
+        <span id="safetyValue" class="hud-value safety-ok">100%</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Shift</span>
+        <span id="levelValue" class="hud-value">1</span>
       </div>
     </header>
 
@@ -29,10 +33,16 @@
       <div class="overlay-card">
         <h1 id="overlayTitle">Delivery Hub</h1>
         <p id="overlaySubtitle">
-          Pick up packages at the central <strong>Hub</strong> and deliver them to matching <strong>Drop Zones</strong> before time runs out!
+          Sort incoming packages from the conveyor belt into the correct <strong>Delivery Routes</strong> safely.
         </p>
+        <div class="legend">
+          <div class="legend-item"><span class="dot std"></span><strong>STD</strong> → Route 1 (City)</div>
+          <div class="legend-item"><span class="dot frg"></span><strong>FRG</strong> → Route 2 (Fragile)</div>
+          <div class="legend-item"><span class="dot cld"></span><strong>CLD</strong> → Route 3 (Cold)</div>
+          <div class="legend-item"><span class="dot haz"></span><strong>HAZ</strong> → Route 4 (Hazmat)</div>
+        </div>
         <p class="controls-hint">
-          Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> (or click/touch to steer)
+          Drag &amp; drop packages to routes, or click a package and press <kbd>1</kbd>–<kbd>4</kbd>
         </p>
         <button id="startButton" type="button">Start Shift</button>
       </div>
