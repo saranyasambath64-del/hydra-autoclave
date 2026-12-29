@@ -48,6 +48,7 @@
     packages: [],
     routes: [],
     popups: [],
+    effects: [],
     draggedPkg: null,
     selectedPkg: null,
     pointerPos: { x: 0, y: 0 },
@@ -121,6 +122,7 @@
         load: existingLoads[idx] || 0,
         capacity: 4,
         flash: 0,
+        shake: 0,
       };
     });
   }
@@ -161,11 +163,12 @@
 
     if (pkg.type.routeIndex === route.index) {
       route.load += 1;
-      route.flash = 0.4;
+      route.flash = 0.45;
       const bonus = 100 + state.level * 15;
       state.score += bonus;
       state.sorted += 1;
-      addPopup(route.x + route.w / 2, route.y + 24, `+${bonus}`, route.type.color);
+      addPopup(route.x + route.w / 2, route.y + 24, `✓ +${bonus}`, "#4ade80");
+      state.effects.push({ x: route.x + route.w / 2, y: route.y + route.h / 2, r: 16, maxR: 70, color: "#4ade80", life: 1 });
 
       if (route.load >= route.capacity) {
         route.load = 0;
@@ -175,8 +178,10 @@
 
       state.level = 1 + Math.floor(state.sorted / 10);
     } else {
-      route.flash = -0.4;
-      applySafetyHit(pkg.type.penalty, route.x + route.w / 2, route.y + 24, "Misrouted!");
+      route.flash = -0.45;
+      route.shake = 0.35;
+      state.effects.push({ x: route.x + route.w / 2, y: route.y + route.h / 2, r: 16, maxR: 70, color: "#fb7185", life: 1 });
+      applySafetyHit(pkg.type.penalty, route.x + route.w / 2, route.y + 24, "✕ Misrouted!");
     }
     updateHud();
   }
@@ -188,6 +193,7 @@
     state.level = 1;
     state.packages = [];
     state.popups = [];
+    state.effects = [];
     state.draggedPkg = null;
     state.selectedPkg = null;
     state.spawnTimer = 0;
@@ -343,6 +349,14 @@
     for (const r of state.routes) {
       if (r.flash > 0) r.flash = Math.max(0, r.flash - dt);
       else if (r.flash < 0) r.flash = Math.min(0, r.flash + dt);
+      if (r.shake > 0) r.shake = Math.max(0, r.shake - dt);
+    }
+
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+      const ef = state.effects[i];
+      ef.life -= dt * 2.2;
+      ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 8);
+      if (ef.life <= 0) state.effects.splice(i, 1);
     }
 
     for (let i = state.popups.length - 1; i >= 0; i--) {
@@ -588,17 +602,20 @@
     // Delivery Route Bays
     for (const r of state.routes) {
       ctx.save();
+      const shakeX = r.shake > 0 ? Math.sin(r.shake * 55) * 6 : 0;
+      ctx.translate(shakeX, 0);
+
       let bg = "rgba(30, 41, 59, 0.85)";
-      if (r.flash > 0) bg = "rgba(74, 222, 128, 0.25)";
-      else if (r.flash < 0) bg = "rgba(251, 113, 133, 0.3)";
+      if (r.flash > 0) bg = "rgba(74, 222, 128, 0.32)";
+      else if (r.flash < 0) bg = "rgba(251, 113, 133, 0.36)";
 
       ctx.fillStyle = bg;
       ctx.beginPath();
       ctx.roundRect(r.x, r.y, r.w, r.h, 14);
       ctx.fill();
 
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = r.type.color;
+      ctx.lineWidth = r.flash !== 0 ? 4 : 2.5;
+      ctx.strokeStyle = r.flash > 0 ? "#4ade80" : r.flash < 0 ? "#fb7185" : r.type.color;
       ctx.stroke();
 
       // Route Header
@@ -667,6 +684,18 @@
       ctx.fillRect(pkg.x + 4, pkg.y + pkg.size - 7, pkg.size - 8, 4);
       ctx.fillStyle = lifeRatio < 0.3 ? "#fb7185" : "#f8fafc";
       ctx.fillRect(pkg.x + 4, pkg.y + pkg.size - 7, (pkg.size - 8) * lifeRatio, 4);
+      ctx.restore();
+    }
+
+    // Expanding sort feedback rings
+    for (const ef of state.effects) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ef.life);
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
