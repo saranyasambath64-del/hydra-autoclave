@@ -3,6 +3,8 @@
   const ctx = canvas.getContext("2d");
 
   const hud = document.getElementById("hud");
+  const touchControls = document.getElementById("touchControls");
+  const nextPkgBtn = document.getElementById("nextPkgBtn");
   const scoreEl = document.getElementById("scoreValue");
   const sortedEl = document.getElementById("sortedValue");
   const safetyEl = document.getElementById("safetyValue");
@@ -225,11 +227,13 @@
     settingsModal.classList.add("hidden");
     statusModal.classList.add("hidden");
     hud.classList.remove("hidden");
+    touchControls.classList.remove("hidden");
   }
 
   function showHomeMenu() {
     state.running = false;
     hud.classList.add("hidden");
+    touchControls.classList.add("hidden");
     howToPlayModal.classList.add("hidden");
     settingsModal.classList.add("hidden");
     statusModal.classList.add("hidden");
@@ -805,9 +809,20 @@
     pkg.x = Math.max(state.belt.x + 8, Math.min(state.belt.x + state.belt.w - pkg.size - 8, pkg.x));
   });
 
+  function cycleSelectedPackage() {
+    if (state.packages.length === 0) return;
+    const idx = state.packages.indexOf(state.selectedPkg);
+    state.selectedPkg = state.packages[(idx + 1) % state.packages.length];
+  }
+
   window.addEventListener("keydown", (e) => {
     state.keys.add(e.code);
     if (!state.running) return;
+    if (e.code === "Tab" || e.code === "KeyQ") {
+      e.preventDefault();
+      cycleSelectedPackage();
+      return;
+    }
     const keyNum = Number(e.key);
     if (keyNum >= 1 && keyNum <= PACKAGE_TYPES.length) {
       const targetPkg = state.selectedPkg || state.packages[0];
@@ -816,6 +831,34 @@
         assignPackageToRoute(targetPkg, route);
       }
     }
+  });
+
+  // On-screen D-pad movement
+  document.querySelectorAll(".dpad-btn").forEach((btn) => {
+    const dir = btn.dataset.dir;
+    const release = () => state.keys.delete(dir);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.keys.add(dir);
+    });
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  });
+
+  nextPkgBtn.addEventListener("click", () => {
+    if (state.running) cycleSelectedPackage();
+  });
+
+  document.querySelectorAll(".route-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!state.running) return;
+      const route = state.routes[Number(btn.dataset.route)];
+      const targetPkg = state.selectedPkg || state.packages[0];
+      if (targetPkg && route) {
+        assignPackageToRoute(targetPkg, route);
+      }
+    });
   });
 
   window.addEventListener("keyup", (e) => {

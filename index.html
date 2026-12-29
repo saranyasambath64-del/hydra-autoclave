@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DELIVERY HUB — Package Sorting Simulation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <div id="game-container">
     <canvas id="gameCanvas" aria-label="Delivery Hub Sorting Simulation Canvas"></canvas>
@@ -17,10 +19,9 @@
       </div>
       <div class="hud-pill">
         <span class="hud-label">Sorted</span>
-        <span id="sortedValue" class="hud-value">0</span>
-      </div>
-      <div class="hud-pill">
-        <span class="hud-label">Safety</span>
+        <span id="sortedValue" class="
+        
+        <span class=" hud-label">Safety</span>
         <span id="safetyValue" class="hud-value safety-ok">100%</span>
       </div>
       <div class="hud-pill">
@@ -28,6 +29,27 @@
         <span id="levelValue" class="hud-value">1</span>
       </div>
     </header>
+
+    <!-- On-Screen Controls (Mobile & Desktop) -->
+    <div id="touchControls" class="hidden" aria-label="On-Screen Controls">
+      <div class="dpad" aria-label="Movement Pad">
+        <button class="dpad-btn dpad-up" data-dir="ArrowUp" type="button" aria-label="Move Up">▲</button>
+        <button class="dpad-btn dpad-left" data-dir="ArrowLeft" type="button" aria-label="Move Left">◀</button>
+        <button class="dpad-btn dpad-down" data-dir="ArrowDown" type="button" aria-label="Move Down">▼</button>
+        <button class="dpad-btn dpad-right" data-dir="ArrowRight" type="button" aria-label="Move Right">▶</button>
+      </div>
+      <div class="action-pad" aria-label="Package & Route Controls">
+        <button id="nextPkgBtn" class="action-btn" type="button">Next Pkg</button>
+        <div class="route-btns">
+          <button class="route-btn" data-route="0" type="button">R1</button>
+          <button class="route-btn" data-route="1" type="button">R2</button>
+          <button class="route-btn" data-route="2" type="button">R3</button>
+          <button class="route-btn" data-route="3" type="button">R4</button>
+          <button class="route-btn" data-route="4" type="button">R5</button>
+          <button class="route-btn" data-route="5" type="button">R6</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Homepage / Main Menu -->
     <main id="homeMenu" class="overlay">
@@ -50,7 +72,8 @@
       <div class="overlay-card">
         <h2>How to Play</h2>
         <p>
-          Drag packages from the conveyor belt into the matching <strong>Delivery Route</strong>, or click a package and press <kbd>1</kbd>–<kbd>6</kbd>.
+          Drag packages from the conveyor belt into the matching <strong>Delivery Route</strong>, or click a package and
+          press <kbd>1</kbd>–<kbd>6</kbd>.
         </p>
         <div class="legend">
           <div class="legend-item"><span class="dot std"></span><strong>STD</strong> → Route 1 (City)</div>
@@ -59,7 +82,8 @@
           <div class="legend-item"><span class="dot haz"></span><strong>HAZ</strong> → Route 4 (Hazmat)</div>
         </div>
         <p class="controls-hint">
-          Avoid misrouting, dropping packages off the belt, or letting Cold Chain parcels expire—keep <strong>Safety</strong> above 0%!
+          Avoid misrouting, dropping packages off the belt, or letting Cold Chain parcels expire—keep
+          <strong>Safety</strong> above 0%!
         </p>
         <button id="closeHowToPlay" class="btn btn-primary" type="button">Back to Menu</button>
       </div>
@@ -101,4 +125,5 @@
 
   <script src="game.js"></script>
 </body>
+
 </html>

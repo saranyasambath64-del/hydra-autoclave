@@ -305,3 +305,74 @@ kbd {
   flex-direction: column;
   gap: 10px;
 }
+
+#touchControls {
+  position: absolute;
+  inset: auto 16px 14px 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(2, 42px);
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+
+.dpad-btn,
+.action-btn,
+.route-btn {
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-main);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  backdrop-filter: blur(6px);
+}
+
+.dpad-btn {
+  font-size: 0.95rem;
+}
+
+.dpad-btn:active,
+.action-btn:active,
+.route-btn:active {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+.action-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.action-btn {
+  padding: 8px 14px;
+  font-size: 0.82rem;
+}
+
+.route-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  gap: 6px;
+}
+
+.route-btn {
+  height: 36px;
+  font-size: 0.82rem;
+}
