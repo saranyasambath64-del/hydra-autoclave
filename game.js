@@ -8,6 +8,7 @@
   const scoreEl = document.getElementById("scoreValue");
   const sortedEl = document.getElementById("sortedValue");
   const safetyEl = document.getElementById("safetyValue");
+  const timeEl = document.getElementById("timeValue");
   const levelEl = document.getElementById("levelValue");
 
   const homeMenu = document.getElementById("homeMenu");
@@ -45,6 +46,7 @@
     score: 0,
     sorted: 0,
     safety: 100,
+    timeLeft: 90,
     level: 1,
     lastTime: 0,
     beltOffset: 0,
@@ -197,6 +199,7 @@
     state.score = 0;
     state.sorted = 0;
     state.safety = 100;
+    state.timeLeft = 90;
     state.level = 1;
     state.packages = [];
     state.popups = [];
@@ -241,9 +244,9 @@
     homeMenu.classList.remove("hidden");
   }
 
-  function endGame() {
+  function endGame(reason = "Shift Ended") {
     state.running = false;
-    statusTitle.textContent = "Shift Ended";
+    statusTitle.textContent = reason;
     statusSubtitle.innerHTML = `You sorted <strong>${state.sorted}</strong> packages safely with a final score of <strong>${state.score}</strong>.`;
     statusPrimaryBtn.textContent = "Play Again";
     statusPrimaryBtn.classList.remove("hidden");
@@ -254,6 +257,8 @@
     scoreEl.textContent = String(state.score);
     sortedEl.textContent = String(state.sorted);
     safetyEl.textContent = `${state.safety}%`;
+    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+    timeEl.classList.toggle("safety-crit", state.timeLeft <= 15);
     levelEl.textContent = String(state.level);
 
     safetyEl.classList.remove("safety-ok", "safety-warn", "safety-crit");
@@ -264,6 +269,16 @@
 
   function update(dt) {
     if (!state.running) return;
+
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateHud();
+      endGame("Time's Up!");
+      return;
+    }
+    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+    timeEl.classList.toggle("safety-crit", state.timeLeft <= 15);
 
     // Smooth player character movement
     let ix = 0;
