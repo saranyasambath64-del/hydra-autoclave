@@ -125,6 +125,7 @@
         capacity: 4,
         flash: 0,
         shake: 0,
+        departing: 0,
       };
     });
   }
@@ -174,8 +175,9 @@
 
       if (route.load >= route.capacity) {
         route.load = 0;
+        route.departing = 1.0;
         state.score += 150;
-        addPopup(route.x + route.w / 2, route.y + 48, "Van Dispatched! +150", "#4ade80");
+        addPopup(route.x + route.w / 2, route.y + 48, "Vehicle Departing! +150", "#4ade80");
       }
 
       state.level = 1 + Math.floor(state.sorted / 10);
@@ -208,6 +210,7 @@
     for (const r of state.routes) {
       r.load = 0;
       r.flash = 0;
+      r.departing = 0;
     }
     spawnPackage();
     updateHud();
@@ -352,6 +355,7 @@
       if (r.flash > 0) r.flash = Math.max(0, r.flash - dt);
       else if (r.flash < 0) r.flash = Math.min(0, r.flash + dt);
       if (r.shake > 0) r.shake = Math.max(0, r.shake - dt);
+      if (r.departing > 0) r.departing = Math.max(0, r.departing - dt * 0.7);
     }
 
     for (let i = state.effects.length - 1; i >= 0; i--) {
@@ -467,15 +471,28 @@
   }
 
   function drawDeliveryVehicle(r) {
-    const vx = r.x + r.w / 2 - 26;
+    const driveOffset = r.departing > 0 ? (1 - r.departing) * 70 : 0;
+    const vx = r.x + r.w / 2 - 26 + driveOffset;
     const vy = r.y + r.h - 62;
     if (vy < r.y + 52) return;
+
+    ctx.save();
+    if (r.departing > 0) {
+      ctx.globalAlpha = Math.max(0.25, r.departing);
+    }
 
     // Cargo body
     ctx.fillStyle = r.type.color;
     ctx.beginPath();
     ctx.roundRect(vx, vy, 36, 22, 4);
     ctx.fill();
+
+    // Collected packages visible inside cargo bay
+    const shownCount = r.departing > 0 ? r.capacity : r.load;
+    for (let i = 0; i < shownCount; i++) {
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(vx + 4 + i * 7, vy + 6, 5, 10);
+    }
 
     // Cab
     ctx.fillStyle = "#e2e8f0";
@@ -493,6 +510,14 @@
     ctx.arc(vx + 10, vy + 23, 5, 0, Math.PI * 2);
     ctx.arc(vx + 42, vy + 23, 5, 0, Math.PI * 2);
     ctx.fill();
+
+    if (r.departing > 0) {
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DELIVERING!", vx + 26, vy - 6);
+    }
+    ctx.restore();
   }
 
   function drawPlayer() {
